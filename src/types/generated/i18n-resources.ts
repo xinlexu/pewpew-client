@@ -350,13 +350,6 @@ export interface TranslationResources {
           copyFailed: string
           copySuccess: string
         }
-        discord: {
-          following: string
-          label: string
-          manual: string
-          selected: string
-          testing: string
-        }
         failover: {
           allDown: string
           switched: string

@@ -42,9 +42,7 @@ import {
   calcuProxies,
   cmdTestDelay,
   detectProxyConflicts,
-  getDiscordProbeStatus,
   isServiceAvailable,
-  type DiscordProbeStatus,
 } from '@/services/cmds'
 import { readConnectionState } from '@/services/connection'
 import delayManager from '@/services/delay'
@@ -86,7 +84,6 @@ type LocalFacts = {
   clashMode: string
   service: boolean
   otherApps: string[] | null
-  discord: DiscordProbeStatus | null
 }
 
 type CheckRun = {
@@ -159,11 +156,10 @@ export const ConnectionCheckDialog = ({
 
     let local: LocalFacts
     try {
-      const [state, service, conflicts, discord] = await Promise.all([
+      const [state, service, conflicts] = await Promise.all([
         readConnectionState(),
         isServiceAvailable().catch(() => false),
         detectProxyConflicts().catch(() => null),
-        getDiscordProbeStatus().catch(() => null),
       ])
       local = {
         core: !!state.config,
@@ -174,13 +170,13 @@ export const ConnectionCheckDialog = ({
         clashMode: state.config?.mode?.toLowerCase() ?? 'rule',
         service,
         otherApps: conflicts?.apps ?? null,
-        discord,
       }
     } catch {
       update((prev) => ({ ...prev, localFailed: true, done: true }))
       return
     }
 
+    if (!current()) return
     const network = connected && local.core && local.portOpen
     update((prev) => ({
       ...prev,
@@ -200,7 +196,7 @@ export const ConnectionCheckDialog = ({
         proxies,
         local.clashMode,
       )
-      if (!group || !currentName) return { name: null, ms: null }
+      if (!current() || !group || !currentName) return { name: null, ms: null }
       update((prev) => ({
         ...prev,
         route: { ...prev.route, name: currentName },
@@ -253,8 +249,15 @@ export const ConnectionCheckDialog = ({
   }, [connected])
 
   useEffect(() => {
-    if (open) queueMicrotask(() => void start())
-    else runRef.current += 1
+    if (!open) return
+    // A close or remount can invalidate the check before this microtask runs.
+    const pending = runRef.current
+    queueMicrotask(() => {
+      if (pending === runRef.current) void start()
+    })
+    return () => {
+      runRef.current += 1
+    }
   }, [open, start])
 
   const local = run.local
@@ -641,16 +644,6 @@ export const ConnectionCheckDialog = ({
                       ),
                       udp === true ? 'ok' : udp === false ? 'warn' : 'unknown',
                     )}
-                    {local.tun &&
-                      row(
-                        'discord',
-                        t('home.pewpew.discord.label'),
-                        t(
-                          `home.pewpew.discord.${local.discord?.state ?? 'following'}`,
-                          { route: local.discord?.route ?? '' },
-                        ),
-                        local.discord?.state === 'selected' ? 'ok' : 'unknown',
-                      )}
                   </>,
                 )}
                 {section(

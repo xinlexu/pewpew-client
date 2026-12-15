@@ -1,6 +1,7 @@
 import { delayProxyByName, ProxyDelay } from 'tauri-plugin-mihomo-api'
 
 import { debugLog } from '@/utils/debug'
+import { isUsableDelay } from '@/utils/route-health'
 
 const hashKey = (name: string, group: string) => `${group ?? ''}::${name}`
 
@@ -11,6 +12,20 @@ export interface DelayUpdate {
 }
 
 const CACHE_TTL = 30 * 60 * 1000
+
+async function measureDelay(name: string, url: string, timeout: number) {
+  let timer: ReturnType<typeof setTimeout> | undefined
+  try {
+    return await Promise.race([
+      delayProxyByName(name, url, timeout),
+      new Promise<ProxyDelay>((resolve) => {
+        timer = setTimeout(() => resolve({ delay: 0 }), timeout)
+      }),
+    ])
+  } finally {
+    clearTimeout(timer)
+  }
+}
 
 class DelayManager {
   private cache = new Map<string, DelayUpdate>()
@@ -216,16 +231,12 @@ class DelayManager {
       const url = this.getUrl(group)
       debugLog(`[DelayManager] 调用API测试延迟，代理: ${name}, URL: ${url}`)
 
-      // 设置超时处理, delay = 0 为超时
-      const timeoutPromise = new Promise<ProxyDelay>((resolve) => {
-        setTimeout(() => resolve({ delay: 0 }), timeout)
-      })
-
-      // 使用Promise.race来实现超时控制
-      const result = await Promise.race([
-        delayProxyByName(name, url, timeout),
-        timeoutPromise,
-      ])
+      // Confirm a timeout once, without doubling a full batch's wait time.
+      const first = await measureDelay(name, url, timeout).catch(() => null)
+      const result =
+        first && isUsableDelay(first.delay)
+          ? first
+          : await measureDelay(name, url, Math.min(timeout, 1500))
 
       // 确保至少显示500ms的加载动画
       const elapsedTime = Date.now() - startTime

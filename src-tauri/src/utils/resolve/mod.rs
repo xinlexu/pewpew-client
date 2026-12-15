@@ -57,7 +57,18 @@ pub fn resolve_setup_async() {
 
         let core_init = AsyncHandler::spawn(|| async {
             init_service_manager().await;
-            init_core_manager().await;
+            if let Err(err) = CoreManager::global().init().await {
+                logging!(error, Type::Setup, "Connection core failed to start: {err}");
+                #[cfg(target_os = "windows")]
+                {
+                    // Never restore proxy forwarding or start its guard without a core.
+                    logging_error!(Type::Setup, sysopt::Sysopt::global().recover_failed_start().await);
+                    return;
+                }
+            }
+            if Handle::global().is_exiting() {
+                return;
+            }
             init_system_proxy().await;
             init_system_proxy_guard().await;
         });
@@ -162,10 +173,6 @@ pub(super) async fn init_service_manager() {
         logging_error!(Type::Setup, manager.refresh().await);
     }
     drop(manager);
-}
-
-pub(super) async fn init_core_manager() {
-    logging_error!(Type::Setup, CoreManager::global().init().await);
 }
 
 pub(super) async fn init_system_proxy() {

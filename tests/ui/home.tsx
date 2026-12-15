@@ -44,6 +44,7 @@ const routeNames = longNames
       '🇬🇧 英国 01',
     ]
 
+let transientTimeout = params.has('transientTimeout')
 const remaining =
   scenario === 'dataLow' ? 1.2 : scenario === 'exhausted' ? 0 : 86.42
 const expireAt =
@@ -61,7 +62,10 @@ const infoNodes = [
 const proxy = (name: string, extra: Record<string, unknown> = {}) => ({
   name,
   type: 'Shadowsocks',
-  udp: !(params.has('noUdp') && name === routeNames[0]),
+  udp: !(
+    (params.has('noUdp') && name === routeNames[0]) ||
+    (params.has('fastestTcpOnly') && name === routeNames[2])
+  ),
   xudp: false,
   tfo: false,
   mptcp: false,
@@ -214,14 +218,6 @@ mockIPC(
         return { enable: false, url: '' }
       case 'get_running_mode':
         return 'Sidecar'
-      case 'set_discord_probe_context':
-        return null
-      case 'follow_manual_discord_route':
-        if (params.has('discordResetFails'))
-          throw new Error('Discord route reset failed')
-        return null
-      case 'get_discord_probe_status':
-        return { state: 'following', route: null }
       case 'detect_proxy_conflicts':
         return {
           apps: params.get('otherApps')
@@ -374,6 +370,10 @@ mockIPC(
       case 'plugin:mihomo|get_rule_providers':
         return { providers: {} }
       case 'plugin:mihomo|delay_proxy_by_name': {
+        if (transientTimeout && args.proxyName === routeNames[0]) {
+          transientTimeout = false
+          return { delay: 0 }
+        }
         // deadRoutes lists routes that stop answering (mihomo reports 0).
         const dead = (params.get('deadRoutes') || '').split(',')
         if (dead.includes(args.proxyName)) return { delay: 0 }

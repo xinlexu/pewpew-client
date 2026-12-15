@@ -93,6 +93,33 @@ fn apply_proxy_pair((sys, auto): (Sysproxy, Autoproxy)) -> Result<()> {
     Ok(())
 }
 
+// A matching port alone is not proof of a stale proxy. Another app may now
+// be listening there. Never change settings on a timeout or ambiguous error.
+#[cfg(target_os = "windows")]
+fn stale_loopback_proxy(
+    host: &str,
+    port: u16,
+    pac: bool,
+    check: impl FnOnce(std::net::SocketAddr) -> std::io::Result<()>,
+) -> Option<(Sysproxy, Autoproxy)> {
+    if host != "127.0.0.1" || port == 0 {
+        return None;
+    }
+    let addr = std::net::SocketAddr::from(([127, 0, 0, 1], port));
+    if !check(addr).is_err_and(|err| err.kind() == std::io::ErrorKind::ConnectionRefused) {
+        return None;
+    }
+    let mut sys = Sysproxy::default();
+    let mut auto = Autoproxy::default();
+    if pac {
+        auto.url = format!("http://{host}:{}/commands/pac", IVerge::get_singleton_port());
+    } else {
+        sys.host = host.into();
+        sys.port = port;
+    }
+    Some((sys, auto))
+}
+
 impl Default for Sysopt {
     fn default() -> Self {
         Self {
@@ -216,6 +243,37 @@ impl Sysopt {
         self.access_guard().write().set_guard_type(guard_type);
         self.refresh_guard().await;
         Ok(())
+    }
+
+    #[cfg(target_os = "windows")]
+    pub async fn recover_failed_start(&self) -> Result<()> {
+        let _lock = self.update_lock.lock().await;
+        let verge = Config::verge().await.latest_arc();
+        if !verge.enable_system_proxy.unwrap_or_default() {
+            return Ok(());
+        }
+        let host = verge.proxy_host.clone().unwrap_or_else(|| "127.0.0.1".into());
+        let port = match verge.verge_mixed_port {
+            Some(port) => port,
+            None => Config::clash().await.latest_arc().get_mixed_port(),
+        };
+        let pac = verge.proxy_auto_config.unwrap_or_default();
+        tokio::task::spawn_blocking(move || -> Result<()> {
+            let Some(managed) = stale_loopback_proxy(&host, port, pac, |addr| {
+                std::net::TcpStream::connect_timeout(&addr, Duration::from_secs(3)).map(drop)
+            }) else {
+                return Ok(());
+            };
+            if release_owned_proxy(
+                managed,
+                || Ok((Sysproxy::get_system_proxy()?, Autoproxy::get_auto_proxy()?)),
+                apply_proxy_pair,
+            )? {
+                logging!(info, Type::Core, "Cleared unavailable local proxy after failed startup");
+            }
+            Ok(())
+        })
+        .await?
     }
 
     /// init the sysproxy
@@ -452,6 +510,44 @@ mod tests {
             result.map_err(|e| e.to_string()),
             Err("registry unavailable".to_owned())
         );
+    }
+
+    #[cfg(target_os = "windows")]
+    #[test]
+    fn failed_start_preserves_live_unknown_and_nonlocal_proxies() {
+        use super::stale_loopback_proxy;
+        use std::io::ErrorKind;
+        assert!(stale_loopback_proxy("127.0.0.1", 7966, false, |_| Ok(())).is_none());
+        for error in [ErrorKind::PermissionDenied, ErrorKind::TimedOut] {
+            assert!(stale_loopback_proxy("127.0.0.1", 7966, false, |_| Err(error.into())).is_none());
+        }
+        for (host, port) in [("office.example", 7966), ("127.0.0.1", 0)] {
+            assert!(stale_loopback_proxy(host, port, false, |_| unreachable!()).is_none());
+        }
+    }
+
+    #[cfg(target_os = "windows")]
+    #[test]
+    fn failed_start_releases_only_matching_refused_proxy_kind() -> anyhow::Result<()> {
+        for pac in [false, true] {
+            let expected = super::stale_loopback_proxy("127.0.0.1", 7966, pac, |addr| {
+                assert_eq!(addr.port(), 7966);
+                Err(std::io::ErrorKind::ConnectionRefused.into())
+            })
+            .ok_or_else(|| anyhow::anyhow!("not recognized"))?;
+            let (mut sys, auto) = proxy_pair(
+                "127.0.0.1",
+                &format!("http://127.0.0.1:{}/commands/pac", super::IVerge::get_singleton_port()),
+            );
+            sys.port = 7966;
+            let (after, after_auto) = disconnected_proxy_state((sys, auto), std::slice::from_ref(&expected))
+                .ok_or_else(|| anyhow::anyhow!("not released"))?;
+            assert_eq!(after.enable, pac);
+            assert_eq!(after_auto.enable, !pac);
+            let other = proxy_pair("127.0.0.1", "https://office.example/pac");
+            assert!(disconnected_proxy_state(other, &[expected]).is_none());
+        }
+        Ok(())
     }
 
     #[test]

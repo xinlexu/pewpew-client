@@ -17,16 +17,20 @@ export const pickFastestRoute = (
   options: PewPewProxyOption[],
   delayOf: (option: PewPewProxyOption) => number | null | undefined,
   exclude?: string,
+  preferUdp = false,
 ): FastestRoute | null => {
   let best: FastestRoute | null = null
+  let bestUdp: FastestRoute | null = null
   for (const option of options) {
     if (option.name === exclude || !option.selectionPath?.length) continue
     const delay = delayOf(option)
-    if (isUsableDelay(delay) && (!best || delay < best.delay)) {
-      best = { option, delay }
+    if (!isUsableDelay(delay)) continue
+    if (!best || delay < best.delay) best = { option, delay }
+    if (preferUdp && option.record.udp && (!bestUdp || delay < bestUdp.delay)) {
+      bestUdp = { option, delay }
     }
   }
-  return best
+  return bestUdp ?? best
 }
 
 type GroupRecord = {

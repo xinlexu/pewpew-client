@@ -79,7 +79,7 @@ const groupNow = (page, name) =>
   }, name)
 
 await check(
-  'manual route selection cancels Discord optimization first',
+  'enhanced mode switches routes without a separate Discord probe',
   async ({ page, open }) => {
     await open('scenario=enhanced')
     await page.getByRole('combobox').click()
@@ -94,26 +94,26 @@ await check(
     const commands = await page.evaluate(() =>
       window.homeTest.calls.map((call) => call.command),
     )
-    assert.ok(commands.indexOf('follow_manual_discord_route') >= 0)
-    assert.ok(
-      commands.indexOf('follow_manual_discord_route') <
-        commands.indexOf('plugin:mihomo|select_node_for_group'),
+    assert.equal(
+      commands.some((name) => name.includes('discord')),
+      false,
     )
   },
 )
 
 await check(
-  'failed Discord reset does not apply a contradictory manual route',
+  'enhanced mode reports an actual selection failure',
   async ({ page, open }) => {
-    await open('scenario=enhanced&discordResetFails')
+    await open('scenario=enhanced&failSelection')
     await page.getByRole('combobox').click()
     await page.getByRole('option', { name: /香港 02/ }).click()
     await page.getByText('线路切换失败，请稍后重试或联系客服').waitFor()
     const commands = await page.evaluate(() =>
       window.homeTest.calls.map((call) => call.command),
     )
+    assert.ok(commands.includes('plugin:mihomo|select_node_for_group'))
     assert.equal(
-      commands.includes('plugin:mihomo|select_node_for_group'),
+      commands.some((name) => name.includes('discord')),
       false,
     )
   },
@@ -613,6 +613,18 @@ await check(
 )
 
 await check(
+  'a single timeout is rechecked before reporting a broken route',
+  async ({ page, open }) => {
+    await open('scenario=connected&noAutoSwitch&transientTimeout')
+    const dialog = await runCheck(page)
+    await dialog.getByText(/一切正常/).waitFor()
+    const checks = await commandsIn(page, ['plugin:mihomo|delay_proxy_by_name'])
+    assert.equal(checks.length, 2)
+    assert.equal(await groupNow(page, 'PewPew 云'), '🇭🇰 香港 01')
+  },
+)
+
+await check(
   'a dead route is reported and replaced by the fastest one',
   async ({ page, open, toasts }) => {
     await open(
@@ -665,6 +677,43 @@ await check(
         t.startsWith('线路 🇭🇰 香港 01 连不上，已自动换到'),
       ),
     )
+  },
+)
+
+await check(
+  'enhanced failover prefers the fastest UDP route',
+  async ({ page, open }) => {
+    await page.clock.install()
+    await open(
+      `scenario=enhanced&fastestTcpOnly&deadRoutes=${encodeURIComponent('🇭🇰 香港 01')}`,
+    )
+    await page.clock.fastForward(31_000)
+    await page.waitForTimeout(500)
+    await page.clock.fastForward(6_000)
+    await page.waitForFunction(
+      () => window.homeTest.records['PewPew 云'].now !== '🇭🇰 香港 01',
+    )
+    assert.equal(await groupNow(page, 'PewPew 云'), '🇰🇷 韩国 01')
+  },
+)
+
+await check(
+  'manual choice overrides a pending failover',
+  async ({ page, open }) => {
+    await page.clock.install()
+    await open(
+      `scenario=enhanced&deadRoutes=${encodeURIComponent('🇭🇰 香港 01')}`,
+    )
+    await page.clock.fastForward(31_000)
+    await page.waitForTimeout(500)
+    await page.getByRole('combobox').click()
+    await page.getByRole('option', { name: /香港 02/ }).click()
+    await page.waitForFunction(
+      () => window.homeTest.records['PewPew 云'].now === '🇭🇰 香港 02',
+    )
+    await page.clock.fastForward(6_000)
+    await page.waitForTimeout(1500)
+    assert.equal(await groupNow(page, 'PewPew 云'), '🇭🇰 香港 02')
   },
 )
 

@@ -113,12 +113,10 @@ try {
   await button('Check Connection').click()
   await page.getByText('None found', { exact: true }).waitFor()
   assert.equal(await page.getByText('Voice connectivity').count(), 0)
-  await page.getByText('Discord route', { exact: true }).waitFor()
-  await page
-    .getByText('Following current rules; no better route confirmed', {
-      exact: true,
-    })
-    .waitFor()
+  assert.equal(
+    await page.getByText('Discord route', { exact: true }).count(),
+    0,
+  )
   await noOverflow()
   await capture('desktop-diagnostics.png')
   await button('Close').click()

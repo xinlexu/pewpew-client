@@ -1,6 +1,6 @@
 [package]
 name = "pewpew-client"
-version = "0.1.7"
+version = "0.1.8"
 description = "PewPew 云客户端"
 authors = ["zzzgydi", "Tunglies", "wonfen", "MystiPanda"]
 license = "GPL-3.0-only"
@@ -87,7 +87,6 @@ aes-gcm = { version = "0.10.3", features = ["std"] }
 base64 = "0.22.1"
 getrandom = "0.4.2"
 futures = "0.3.32"
-fast-socks5 = "1.0.0"
 sysinfo = "0.39.2"
 gethostname = "1.1.0"
 scopeguard = "1.2.0"

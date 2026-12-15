@@ -310,7 +310,7 @@
       "autoCloseConnectionsHint": "Open connections move to the new route right away after you change routes or modes.",
       "restoreHint": "If you quit while connected, the connection is restored the next time the client starts.",
       "autoSwitchRoute": "Switch routes automatically",
-      "autoSwitchRouteHint": "While connected, checks the route every 30 seconds and moves to the fastest working one if it stops answering"
+      "autoSwitchRouteHint": "Checks every 30 seconds and switches after two failures. Enhanced mode prefers routes with UDP support."
     },
     "about": {
       "title": "About / Open Source Licenses",
@@ -380,13 +380,6 @@
       "restartFailed": "Automatic restart failed. Quit from the tray, then reopen the client.",
       "restart": "Restart Client",
       "portable": "Portable builds can't update themselves. Download the new version and replace this one."
-    },
-    "discord": {
-      "label": "Discord route",
-      "following": "Following current rules; no better route confirmed",
-      "testing": "Checking UDP stability and upload",
-      "selected": "Probe-selected: {{route}} (new connections)",
-      "manual": "Following your selection until reconnect"
     },
     "speedTest": {
       "button": "Speed Test",

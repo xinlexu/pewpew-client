@@ -11,6 +11,30 @@ import {
   selectionUsesAutoGroup,
 } from '../src/utils/route-health.ts'
 
+test('enhanced failover prefers responding UDP routes and falls back when none respond', () => {
+  const routes = [
+    { name: 'offline', record: { udp: true }, selectionPath: [{}] },
+    { name: 'tcp', record: { udp: false }, selectionPath: [{}] },
+    { name: 'udp', record: { udp: true }, selectionPath: [{}] },
+    { name: 'slow', record: { udp: true }, selectionPath: [{}] },
+  ]
+  const delays = { offline: 0, tcp: 30, udp: 65, slow: 140 }
+  const delay = (option) => delays[option.name]
+  assert.equal(pickFastestRoute(routes, delay)?.option.name, 'tcp')
+  assert.equal(
+    pickFastestRoute(routes, delay, undefined, true)?.option.name,
+    'udp',
+  )
+  delays.udp = 0
+  assert.equal(
+    pickFastestRoute(routes, delay, 'slow', true)?.option.name,
+    'tcp',
+  )
+  delays.slow = 0
+  delays.tcp = 0
+  assert.equal(pickFastestRoute(routes, delay, undefined, true), null)
+})
+
 const route = (name) => ({
   name,
   record: { name, type: 'Shadowsocks' },

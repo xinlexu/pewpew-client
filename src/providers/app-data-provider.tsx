@@ -14,9 +14,7 @@ import {
   getAppUptime,
   getRunningMode,
   getSystemProxy,
-  setDiscordProbeContext,
 } from '@/services/cmds'
-import { resolvePewPewProxyGroup } from '@/utils/pewpew-client'
 import { PEWPEW_DEFAULT_MIXED_PORT } from '@/utils/pewpew-ports'
 
 import {
@@ -83,30 +81,6 @@ export const AppDataProvider = ({
     queryFn: calcuProxyProviders,
     ...TQ_MIHOMO,
   })
-
-  const discordContext = useMemo(() => {
-    const selected = resolvePewPewProxyGroup(proxiesData, clashConfig?.mode)
-    return JSON.stringify({
-      mainGroup: selected.group?.name ?? '',
-      baseline: selected.currentName,
-      candidates: selected.options
-        .filter((option) => option.record.udp)
-        .slice()
-        .sort((a, b) => {
-          const delay = (record: IProxyItem) =>
-            record.history?.at(-1)?.delay || Number.MAX_SAFE_INTEGER
-          return (
-            delay(a.record) - delay(b.record) || a.name.localeCompare(b.name)
-          )
-        })
-        .slice(0, 3)
-        .map((option) => option.name),
-    })
-  }, [proxiesData, clashConfig?.mode])
-
-  useEffect(() => {
-    void setDiscordProbeContext(JSON.parse(discordContext)).catch(() => {})
-  }, [discordContext])
 
   const { data: ruleProviders, refetch: _refetchRuleProviders } = useQuery({
     queryKey: ['getRuleProviders'],

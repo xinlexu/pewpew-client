@@ -310,7 +310,7 @@
       "autoCloseConnectionsHint": "切换线路或模式后，正在进行的连接会立即改用新线路",
       "restoreHint": "退出时如果处于已连接状态，下次启动会自动恢复连接。",
       "autoSwitchRoute": "线路断开时自动换线",
-      "autoSwitchRouteHint": "连接时每 30 秒检查一次当前线路，连不上就换到最快的可用线路"
+      "autoSwitchRouteHint": "每 30 秒检查线路，连续两次失败后自动换线。增强兼容优先选支持 UDP 的线路。"
     },
     "about": {
       "title": "关于 / 开源许可",
@@ -380,13 +380,6 @@
       "restartFailed": "自动重启失败，请从托盘退出后重新打开客户端",
       "restart": "重启客户端",
       "portable": "便携版不能自动更新，请下载新版本手动替换"
-    },
-    "discord": {
-      "label": "Discord 线路",
-      "following": "跟随当前分流，暂无更优线路证据",
-      "testing": "正在短测 UDP 稳定性与上传",
-      "selected": "短测择优：{{route}}（新连接生效）",
-      "manual": "跟随手动选择，本次连接不再自动切换"
     },
     "speedTest": {
       "button": "测速",

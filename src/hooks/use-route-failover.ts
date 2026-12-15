@@ -106,7 +106,12 @@ export const useRouteFailover = (active: boolean) => {
         return FAILOVER_CHECK_INTERVAL
       }
 
-      const result = await latestRef.current.switchToFastest(current.name)
+      const result = await latestRef.current.switchToFastest({
+        group: group.name,
+        route: current.name,
+        mode,
+        cancelled: () => cancelled || latestRef.current.routesBusy,
+      })
       if (cancelled) return FAILOVER_CHECK_INTERVAL
       const { t: translate } = latestRef.current
       if (result.status === 'switched') {

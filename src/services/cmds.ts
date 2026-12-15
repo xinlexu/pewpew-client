@@ -613,20 +613,3 @@ export async function runSpeedTest(
 export async function cancelSpeedTest() {
   return invoke<void>('cancel_speed_test')
 }
-
-export type DiscordProbeStatus = {
-  state: 'following' | 'testing' | 'selected' | 'manual'
-  route: string | null
-}
-
-export const getDiscordProbeStatus = () =>
-  invoke<DiscordProbeStatus>('get_discord_probe_status')
-
-export const followManualDiscordRoute = () =>
-  invoke<void>('follow_manual_discord_route')
-
-export const setDiscordProbeContext = (context: {
-  mainGroup: string
-  baseline: string
-  candidates: string[]
-}) => invoke<void>('set_discord_probe_context', { context })
