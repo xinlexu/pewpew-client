@@ -238,6 +238,16 @@ await check(
 )
 
 await check(
+  'one click pastes the copied link and imports it',
+  async ({ page, open, state }) => {
+    await open('scenario=empty')
+    await page.getByRole('button', { name: '粘贴并导入' }).click()
+    await page.getByRole('button', { name: '连接', exact: true }).waitFor()
+    assert.equal((await state()).profiles.current, 'R2')
+  },
+)
+
+await check(
   'import disconnects before activating a different subscription',
   async ({ page, open, state }) => {
     await open('scenario=connected')
@@ -615,7 +625,7 @@ await check(
 await check(
   'a single timeout is rechecked before reporting a broken route',
   async ({ page, open }) => {
-    await open('scenario=connected&noAutoSwitch&transientTimeout')
+    await open('scenario=connected&noRouteAlert&transientTimeout')
     const dialog = await runCheck(page)
     await dialog.getByText(/一切正常/).waitFor()
     const checks = await commandsIn(page, ['plugin:mihomo|delay_proxy_by_name'])
@@ -628,7 +638,7 @@ await check(
   'a dead route is reported and replaced by the fastest one',
   async ({ page, open, toasts }) => {
     await open(
-      `scenario=connected&noAutoSwitch&foreignMs=10000&deadRoutes=${encodeURIComponent('🇭🇰 香港 01')}`,
+      `scenario=connected&noRouteAlert&foreignMs=10000&deadRoutes=${encodeURIComponent('🇭🇰 香港 01')}`,
     )
     const dialog = await runCheck(page)
     await dialog.getByText('当前线路 🇭🇰 香港 01 连不上。').waitFor()
@@ -656,82 +666,407 @@ await check(
   },
 )
 
+// Runs one background route check: the first probe, then the confirmation.
+const passRouteCheck = async (page) => {
+  await page.clock.fastForward(31_000)
+  await page.waitForTimeout(500)
+  await page.clock.fastForward(6_000)
+}
+const hk1 = '🇭🇰 香港 01'
+const hk2 = '🇭🇰 香港 02'
+const routePrompt = (page) =>
+  page.getByRole('alert').filter({ hasText: '连不上' })
+
 await check(
-  'a route that stops answering is switched automatically',
+  'a route that stops answering asks before switching',
   async ({ page, open, toasts }) => {
     await page.clock.install()
-    await open(
-      `scenario=connected&deadRoutes=${encodeURIComponent('🇭🇰 香港 01')}`,
+    await open(`scenario=connected&deadRoutes=${encodeURIComponent(hk1)}`)
+    await passRouteCheck(page)
+    const prompt = routePrompt(page)
+    await prompt.getByText(`线路 ${hk1} 连不上`).waitFor()
+    // 日本 01 is faster, but the same region comes first.
+    await prompt.getByText(`要换到 ${hk2} 吗？延迟 142 ms。`).waitFor()
+    // Nothing changes until the user agrees, however long that takes.
+    await page.clock.fastForward(120_000)
+    await page.waitForTimeout(1000)
+    assert.equal(await groupNow(page, 'PewPew 云'), hk1)
+    assert.equal(
+      (await commandsIn(page, ['plugin:mihomo|select_node_for_group'])).length,
+      0,
     )
-    await page.clock.fastForward(31_000)
-    await page.waitForTimeout(500)
-    await page.clock.fastForward(6_000)
+    // The window is focused, so there is no system notification.
+    assert.equal(
+      (await commandsIn(page, ['plugin:notification|notify'])).length,
+      0,
+    )
+    await page.screenshot({ path: path.join(output, 'route-prompt.png') })
+    await prompt.getByRole('button', { name: '换过去' }).click()
     await page.waitForFunction(
-      () => window.homeTest.records['PewPew 云'].now !== '🇭🇰 香港 01',
-      null,
-      { timeout: 15000 },
+      (name) => window.homeTest.records['PewPew 云'].now === name,
+      hk2,
     )
-    await page.waitForTimeout(300)
-    assert.ok(
-      (await toasts()).some((t) =>
-        t.startsWith('线路 🇭🇰 香港 01 连不上，已自动换到'),
-      ),
-    )
+    await prompt.waitFor({ state: 'hidden' })
+    assert.ok((await toasts()).some((t) => t.startsWith(`已换到 ${hk2}`)))
   },
 )
 
 await check(
-  'enhanced failover prefers the fastest UDP route',
+  'another region is suggested only when the same one is down',
   async ({ page, open }) => {
     await page.clock.install()
     await open(
-      `scenario=enhanced&fastestTcpOnly&deadRoutes=${encodeURIComponent('🇭🇰 香港 01')}`,
+      `scenario=connected&deadRoutes=${encodeURIComponent(`${hk1},${hk2}`)}`,
     )
-    await page.clock.fastForward(31_000)
-    await page.waitForTimeout(500)
-    await page.clock.fastForward(6_000)
-    await page.waitForFunction(
-      () => window.homeTest.records['PewPew 云'].now !== '🇭🇰 香港 01',
-    )
-    assert.equal(await groupNow(page, 'PewPew 云'), '🇰🇷 韩国 01')
+    await passRouteCheck(page)
+    await routePrompt(page)
+      .getByText('没有能用的同地区线路，要换到 🇯🇵 日本 01 吗？延迟 63 ms。')
+      .waitFor()
+    assert.equal(await groupNow(page, 'PewPew 云'), hk1)
   },
 )
 
 await check(
-  'manual choice overrides a pending failover',
+  'a declined prompt stays away until the route recovers',
+  async ({ page, open }) => {
+    await page.clock.install()
+    await open(`scenario=connected&deadRoutes=${encodeURIComponent(hk1)}`)
+    await passRouteCheck(page)
+    const prompt = routePrompt(page)
+    await prompt.getByRole('button', { name: '先不换' }).click()
+    await prompt.waitFor({ state: 'hidden' })
+    await passRouteCheck(page)
+    await page.waitForTimeout(1500)
+    assert.equal(await prompt.count(), 0)
+    assert.equal(await groupNow(page, 'PewPew 云'), hk1)
+
+    await page.evaluate(() => (window.homeTest.deadRoutes = []))
+    await passRouteCheck(page)
+    await page.waitForTimeout(1000)
+    await page.evaluate((name) => (window.homeTest.deadRoutes = [name]), hk1)
+    await passRouteCheck(page)
+    await prompt.waitFor()
+  },
+)
+
+await check(
+  'the prompt disappears when the route recovers',
+  async ({ page, open }) => {
+    await page.clock.install()
+    await open(`scenario=connected&deadRoutes=${encodeURIComponent(hk1)}`)
+    await passRouteCheck(page)
+    const prompt = routePrompt(page)
+    await prompt.waitFor()
+    await page.evaluate(() => (window.homeTest.deadRoutes = []))
+    await passRouteCheck(page)
+    await prompt.waitFor({ state: 'hidden' })
+    assert.equal(await groupNow(page, 'PewPew 云'), hk1)
+  },
+)
+
+await check(
+  'a suggestion that died meanwhile asks about the next route',
+  async ({ page, open }) => {
+    await page.clock.install()
+    await open(`scenario=connected&deadRoutes=${encodeURIComponent(hk1)}`)
+    await passRouteCheck(page)
+    const prompt = routePrompt(page)
+    await prompt.getByText(new RegExp(`要换到 ${hk2} 吗`)).waitFor()
+    await page.evaluate(
+      (names) => (window.homeTest.deadRoutes = names),
+      [hk1, hk2],
+    )
+    await prompt.getByRole('button', { name: '换过去' }).click()
+    await prompt.getByText(/要换到 🇯🇵 日本 01 吗/).waitFor()
+    assert.equal(await groupNow(page, 'PewPew 云'), hk1)
+  },
+)
+
+await check(
+  'a system notification reaches users whose window is in the tray',
   async ({ page, open }) => {
     await page.clock.install()
     await open(
-      `scenario=enhanced&deadRoutes=${encodeURIComponent('🇭🇰 香港 01')}`,
+      `scenario=connected&unfocused&deadRoutes=${encodeURIComponent(hk1)}`,
     )
+    await passRouteCheck(page)
+    await routePrompt(page).waitFor()
+    await passRouteCheck(page)
+    await page.waitForTimeout(500)
+    const sent = await commandsIn(page, ['plugin:notification|notify'])
+    assert.equal(sent.length, 1)
+    const options = await page.evaluate(
+      () =>
+        window.homeTest.calls.find(
+          (call) => call.command === 'plugin:notification|notify',
+        ).args.options,
+    )
+    assert.equal(options.title, `线路 ${hk1} 连不上`)
+    assert.ok(options.body)
+  },
+)
+
+await check(
+  'an enhanced connection is offered the fastest UDP route',
+  async ({ page, open }) => {
+    await page.clock.install()
+    await open(
+      `scenario=enhanced&fastestTcpOnly&deadRoutes=${encodeURIComponent(`${hk1},${hk2}`)}`,
+    )
+    await passRouteCheck(page)
+    await routePrompt(page)
+      .getByText(/要换到 🇰🇷 韩国 01 吗/)
+      .waitFor()
+  },
+)
+
+await check(
+  'a manual choice cancels a pending route prompt',
+  async ({ page, open }) => {
+    await page.clock.install()
+    await open(`scenario=enhanced&deadRoutes=${encodeURIComponent(hk1)}`)
     await page.clock.fastForward(31_000)
     await page.waitForTimeout(500)
     await page.getByRole('combobox').click()
     await page.getByRole('option', { name: /香港 02/ }).click()
     await page.waitForFunction(
-      () => window.homeTest.records['PewPew 云'].now === '🇭🇰 香港 02',
+      (name) => window.homeTest.records['PewPew 云'].now === name,
+      hk2,
     )
     await page.clock.fastForward(6_000)
     await page.waitForTimeout(1500)
-    assert.equal(await groupNow(page, 'PewPew 云'), '🇭🇰 香港 02')
+    assert.equal(await groupNow(page, 'PewPew 云'), hk2)
+    assert.equal(await routePrompt(page).count(), 0)
   },
 )
 
-await check('automatic switching can be turned off', async ({ page, open }) => {
+await check(
+  'choosing another route answers the prompt',
+  async ({ page, open }) => {
+    await page.clock.install()
+    await open(`scenario=connected&deadRoutes=${encodeURIComponent(hk1)}`)
+    await passRouteCheck(page)
+    const prompt = routePrompt(page)
+    await prompt.waitFor()
+    await page.getByRole('combobox').click()
+    await page.getByRole('option', { name: /新加坡 01/ }).click()
+    await prompt.waitFor({ state: 'hidden' })
+    assert.equal(await groupNow(page, 'PewPew 云'), '🇸🇬 新加坡 01')
+  },
+)
+
+await check(
+  'routes update at startup by default, even when the connection resumes',
+  async ({ page, open, state }) => {
+    await open('scenario=connected&firstStart&updateDelay=1500')
+    // The connection stays usable while the update runs.
+    await page.getByRole('button', { name: '断开连接' }).waitFor()
+    assert.equal(
+      await page.getByRole('button', { name: '断开连接' }).isEnabled(),
+      true,
+    )
+    await page.waitForTimeout(1500)
+    assert.deepEqual(
+      await commandsIn(page, [
+        'update_profile',
+        'enhance_profiles',
+        'patch_verge_config',
+        'plugin:mihomo|select_node_for_group',
+      ]),
+      ['update_profile'],
+    )
+    assert.equal((await state()).verge.enable_system_proxy, true)
+    assert.equal(await groupNow(page, 'PewPew 云'), hk1)
+  },
+)
+
+await check(
+  'a startup update never changes the selected route',
+  async ({ page, open, toasts }) => {
+    const chosen = '🇸🇬 新加坡 01'
+    await open(
+      `scenario=ready&firstStart&ruleNow=${encodeURIComponent(chosen)}`,
+    )
+    await page.waitForTimeout(500)
+    assert.deepEqual(
+      await commandsIn(page, [
+        'update_profile',
+        'enhance_profiles',
+        'plugin:mihomo|select_node_for_group',
+      ]),
+      ['update_profile', 'enhance_profiles'],
+    )
+    assert.equal(await groupNow(page, 'PewPew 云'), chosen)
+    assert.deepEqual(await toasts(), [])
+  },
+)
+
+await check(
+  'a route removed by an update is reported by name',
+  async ({ page, open, toasts }) => {
+    await open(
+      `scenario=connected&firstStart&unfocused&lastRoute=${encodeURIComponent(hk1)}&dropRoute=${encodeURIComponent(hk1)}`,
+    )
+    await page.getByText(`「${hk1}」已经不在你的订阅里了。`).waitFor()
+    assert.deepEqual(await toasts(), [
+      `「${hk1}」已经不在你的订阅里了。 暂时换成了「${hk2}」，可以在线路列表里另选。`,
+    ])
+    const sent = await commandsIn(page, ['plugin:notification|notify'])
+    assert.equal(sent.length, 1)
+    // Told once, not at every refresh.
+    await page.evaluate(() => window.dispatchEvent(new Event('focus')))
+    await page.waitForTimeout(500)
+    assert.equal((await toasts()).length, 1)
+  },
+)
+
+await check(
+  'changing the subscription is not reported as a removed route',
+  async ({ page, open, toasts }) => {
+    await open(`scenario=ready&importWithout=${encodeURIComponent(hk1)}`)
+    await page.getByRole('button', { name: '更换订阅' }).click()
+    await page.getByRole('button', { name: '粘贴并导入' }).click()
+    await page.waitForFunction(
+      () => window.homeTest.state.profiles.current === 'R2',
+    )
+    await page.waitForTimeout(1500)
+    const shown = await toasts()
+    assert.ok(shown.length > 0)
+    assert.equal(
+      shown.some((text) => text.includes('不在你的订阅里')),
+      false,
+    )
+    assert.equal(
+      await page.evaluate(
+        () => JSON.parse(localStorage.getItem('pewpew-last-route')).profile,
+      ),
+      'R2',
+    )
+  },
+)
+
+await check(
+  'a failed startup update leaves the connection and route alone',
+  async ({ page, open, state, toasts }) => {
+    await open('scenario=connected&firstStart&updateFails')
+    assert.deepEqual(await toasts(), ['线路自动更新失败，可手动更新'])
+    assert.equal((await state()).verge.enable_system_proxy, true)
+    assert.equal(await groupNow(page, 'PewPew 云'), hk1)
+  },
+)
+
+await check(
+  'a route picked by the subscription is labelled and can be pinned',
+  async ({ page, open }) => {
+    await open(`scenario=connected&ruleNow=${encodeURIComponent('自动选择')}`)
+    const label = page.getByText('线路由订阅自动挑选，可能会变。')
+    await label.waitFor()
+    await page.getByRole('button', { name: '固定这条' }).click()
+    await label.waitFor({ state: 'hidden' })
+    assert.equal(await groupNow(page, 'PewPew 云'), hk1)
+  },
+)
+
+await check('route prompts can be turned off', async ({ page, open }) => {
   await page.clock.install()
   await open(
-    `scenario=connected&noAutoSwitch&deadRoutes=${encodeURIComponent('🇭🇰 香港 01')}`,
+    `scenario=connected&noRouteAlert&deadRoutes=${encodeURIComponent(hk1)}`,
   )
-  await page.clock.fastForward(31_000)
-  await page.waitForTimeout(500)
-  await page.clock.fastForward(6_000)
+  await passRouteCheck(page)
   await page.waitForTimeout(1500)
-  assert.equal(await groupNow(page, 'PewPew 云'), '🇭🇰 香港 01')
+  assert.equal(await routePrompt(page).count(), 0)
+  assert.equal(await groupNow(page, 'PewPew 云'), hk1)
   await page.getByRole('button', { name: '偏好设置' }).click()
-  const toggle = page.getByLabel('线路断开时自动换线')
+  const toggle = page.getByLabel('线路连不上时提醒我')
   await toggle.waitFor()
   assert.equal(await toggle.isChecked(), false)
 })
+
+await check(
+  'a dead route turns the connection status into a warning',
+  async ({ page, open }) => {
+    await page.clock.install()
+    await open(`scenario=connected&deadRoutes=${encodeURIComponent(hk1)}`)
+    await page.getByText(/智能模式 · 🇭🇰 香港 01/).waitFor()
+    await passRouteCheck(page)
+    await routePrompt(page).getByRole('button', { name: '先不换' }).click()
+    // Declining the switch does not make the route work again.
+    await page.getByText(`线路 ${hk1} 连不上`).waitFor()
+    await page.evaluate(() => (window.homeTest.deadRoutes = []))
+    await passRouteCheck(page)
+    await page.getByText(/智能模式 · 🇭🇰 香港 01/).waitFor()
+  },
+)
+
+await check('long route lists can be searched', async ({ page, open }) => {
+  await open('scenario=connected&manyRoutes')
+  await page.getByRole('combobox').click()
+  const search = page.getByRole('textbox', { name: /搜索线路/ })
+  await search.fill('美国')
+  const visible = () =>
+    page.locator('.MuiMenuItem-root:visible').allInnerTexts()
+  assert.equal((await visible()).length, 9)
+  assert.ok((await visible()).every((text) => /美国|洛杉矶/.test(text)))
+  await search.fill('没有这条')
+  await page.getByText('没有匹配的线路').waitFor()
+  assert.equal((await visible()).length, 0)
+  await search.fill('jp 21')
+  await page.keyboard.press('Enter')
+  await page.waitForFunction(
+    () => window.homeTest.records['PewPew 云'].now === '🇯🇵 东京 21',
+  )
+  // The next search starts empty; the arrow key moves into the results.
+  await page.getByRole('combobox').click()
+  assert.equal(await search.inputValue(), '')
+  assert.equal((await visible()).length, 24)
+  await search.fill('韩国')
+  await page.keyboard.press('ArrowDown')
+  await page.keyboard.press('Enter')
+  await page.waitForFunction(
+    () => window.homeTest.records['PewPew 云'].now === '🇰🇷 韩国 01',
+  )
+})
+
+await check(
+  'short route lists have no search field',
+  async ({ page, open }) => {
+    await open('scenario=connected')
+    await page.getByRole('combobox').click()
+    await page.getByRole('option').first().waitFor()
+    assert.equal(
+      await page.getByRole('textbox', { name: /搜索线路/ }).count(),
+      0,
+    )
+  },
+)
+
+await check(
+  'expiry and low data warnings lead to support',
+  async ({ page, open }) => {
+    for (const [scenario, text] of [
+      ['expiring', '套餐即将到期，请及时续费'],
+      ['dataLow', '剩余流量较低，请留意使用'],
+    ]) {
+      await open(`scenario=${scenario}`)
+      await page
+        .getByRole('alert')
+        .filter({ hasText: text })
+        .getByRole('button', { name: '联系续费' })
+        .click()
+      await page.getByRole('dialog', { name: '添加客服微信' }).waitFor()
+    }
+  },
+)
+
+await check(
+  'an empty clipboard explains what to copy',
+  async ({ page, open, state }) => {
+    await open('scenario=empty&noClipboard')
+    await page.getByRole('button', { name: '粘贴并导入' }).click()
+    await page.getByText(/剪贴板里没有订阅链接/).waitFor()
+    assert.equal((await state()).profiles.current, null)
+  },
+)
 
 await check(
   'route lists sort by latency and remember the choice',
@@ -1262,7 +1597,9 @@ for (const [name, query, width, height] of [
       animations: 'disabled',
     })
     const subscription = page
-      .getByRole('button', { name: /^(Update Routes|更新线路|Import Routes)$/ })
+      .getByRole('button', {
+        name: /^(Update Routes|更新线路|Paste and import)$/,
+      })
       .first()
     const bounds = await subscription.boundingBox()
     results.push(

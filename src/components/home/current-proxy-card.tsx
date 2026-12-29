@@ -1,21 +1,25 @@
 import {
   NetworkCheckRounded,
+  SearchRounded,
   SignalWifi0Bar as SignalNone,
   SignalWifi4Bar as SignalStrong,
   SortRounded,
 } from '@mui/icons-material'
 import {
   Box,
+  Button,
   Chip,
   CircularProgress,
   FormControl,
   IconButton,
+  InputAdornment,
   ListSubheader,
   MenuItem,
   Select,
-  SelectChangeEvent,
+  type SelectChangeEvent,
   Skeleton,
   Stack,
+  TextField,
   Typography,
   Tooltip,
   alpha,
@@ -50,15 +54,17 @@ import {
 import delayManager from '@/services/delay'
 import { showNotice } from '@/services/notice-service'
 import {
-  PewPewProxyOption,
+  type PewPewProxyOption,
   resolvePewPewProxyGroup,
 } from '@/utils/pewpew-client'
 import {
   arrangeRoutes,
   regionFlag,
   regionName,
+  routeMatches,
   type RouteSection,
   type RouteSort,
+  selectionUsesAutoGroup,
 } from '@/utils/route-health'
 
 interface CurrentProxyCardProps {
@@ -74,6 +80,8 @@ interface CurrentProxyCardProps {
 const DELAY_CHECK_INTERVAL = 60 * 1000
 const DELAY_TIMEOUT = 5000
 const ROUTE_SORT_KEY = 'pewpew-route-sort'
+// Shorter lists fit on screen; searching them only adds a step.
+const SEARCH_MIN_ROUTES = 12
 
 const readRouteSort = (): RouteSort => {
   try {
@@ -145,6 +153,7 @@ export const CurrentProxyCard = ({
   // Order shown while the menu is open, so results arriving from a delay test
   // update the chips without moving rows under the pointer.
   const [frozenOrder, setFrozenOrder] = useState<RouteSection[] | null>(null)
+  const [query, setQuery] = useState('')
 
   const { group, options, currentName } = useMemo(
     () => resolvePewPewProxyGroup(proxies, clashConfig?.mode),
@@ -157,6 +166,9 @@ export const CurrentProxyCard = ({
 
   const selectedValue = currentLine?.name || ''
   const groupName = group?.name || ''
+  // Until a route is picked, many subscriptions let a group choose it.
+  const automatic =
+    !!currentLine && selectionUsesAutoGroup(proxies?.records ?? {}, groupName)
 
   // Sorting uses the last finished test, so routes being tested again keep
   // their place instead of dropping to the end.
@@ -193,6 +205,10 @@ export const CurrentProxyCard = ({
     return result
   }, [arrange, frozenOrder, options, sort])
 
+  const searchable = options.length >= SEARCH_MIN_ROUTES
+  const isMatch = (option: PewPewProxyOption) =>
+    routeMatches(option.name, query)
+
   const toggleSort = () => {
     const next: RouteSort = sort === 'delay' ? 'default' : 'delay'
     writeRouteSort(next)
@@ -211,13 +227,24 @@ export const CurrentProxyCard = ({
     },
   })
 
-  const handleLineChange = (event: SelectChangeEvent<string>) => {
-    const nextLine = event.target.value
-    if (!groupName || !nextLine || nextLine === selectedValue) return
+  const selectLine = (nextLine: string) => {
+    if (!groupName) return
 
     const option = options.find((item) => item.name === nextLine)
     if (!option?.selectionPath?.length) return
-    changeProxy(groupName, nextLine, selectedValue, false, option.selectionPath)
+    changeProxy(
+      groupName,
+      nextLine,
+      // Pinning the current route keeps its connections open.
+      nextLine === selectedValue ? undefined : selectedValue,
+      false,
+      option.selectionPath,
+    )
+  }
+
+  const handleLineChange = (event: SelectChangeEvent<string>) => {
+    const nextLine = event.target.value
+    if (nextLine && nextLine !== selectedValue) selectLine(nextLine)
   }
 
   const checkVisibleLineDelay = useCallback(
@@ -442,7 +469,10 @@ export const CurrentProxyCard = ({
               setFrozenOrder(arrange(sort))
               void checkVisibleLineDelay(false)
             }}
-            onClose={() => setFrozenOrder(null)}
+            onClose={() => {
+              setFrozenOrder(null)
+              setQuery('')
+            }}
             disabled={disabled}
             displayEmpty
             inputProps={{ 'aria-label': t('home.pewpew.connection.route') }}
@@ -482,6 +512,8 @@ export const CurrentProxyCard = ({
             }
             sx={selectSx}
             MenuProps={{
+              // The search field takes the focus instead of the selected route.
+              autoFocus: !searchable,
               slotProps: {
                 paper: {
                   sx: [glassMenuPaperSx, { maxHeight: 340 }],
@@ -489,15 +521,62 @@ export const CurrentProxyCard = ({
               },
             }}
           >
+            {searchable && (
+              <ListSubheader sx={{ ...subheaderSx, display: 'block', py: 1 }}>
+                <TextField
+                  autoFocus
+                  fullWidth
+                  size="small"
+                  value={query}
+                  placeholder={t('home.pewpew.route.search')}
+                  onChange={(event) => setQuery(event.target.value)}
+                  onKeyDown={(event) => {
+                    if (event.key === 'Escape' || event.key === 'Tab') return
+                    // Keep typing out of the menu's own type-to-select.
+                    event.stopPropagation()
+                    if (event.key !== 'Enter' && event.key !== 'ArrowDown')
+                      return
+                    event.preventDefault()
+                    const first = event.currentTarget
+                      .closest('[role="listbox"]')
+                      ?.querySelector<HTMLElement>(
+                        '.MuiMenuItem-root:not(.Mui-disabled)',
+                      )
+                    if (event.key === 'Enter') first?.click()
+                    else first?.focus()
+                  }}
+                  slotProps={{
+                    htmlInput: { 'aria-label': t('home.pewpew.route.search') },
+                    input: {
+                      startAdornment: (
+                        <InputAdornment position="start">
+                          <SearchRounded fontSize="small" />
+                        </InputAdornment>
+                      ),
+                    },
+                  }}
+                  sx={{ '& .MuiOutlinedInput-root': glassFieldSx(theme) }}
+                />
+              </ListSubheader>
+            )}
+            {query && !options.some(isMatch) && (
+              <ListSubheader sx={{ ...subheaderSx, fontWeight: 400 }}>
+                {t('home.pewpew.route.noMatch')}
+              </ListSubheader>
+            )}
             {sections.flatMap((section) => {
+              const matches = section.options.filter(isMatch).length
               const items = section.options.map((proxy) => {
                 const delay = formatLineDelay(proxy, groupName, t)
                 return (
                   <MenuItem
                     key={proxy.name}
                     value={proxy.name}
+                    // Hidden, not removed: the selected route must stay in the
+                    // list for the select to keep its value.
+                    disabled={!isMatch(proxy)}
                     sx={{
-                      display: 'flex',
+                      display: isMatch(proxy) ? 'flex' : 'none',
                       justifyContent: 'space-between',
                       alignItems: 'center',
                       gap: 1,
@@ -520,7 +599,7 @@ export const CurrentProxyCard = ({
                   </MenuItem>
                 )
               })
-              if (sections.length < 2) return items
+              if (sections.length < 2 || matches === 0) return items
               const label = section.region
                 ? `${regionFlag(section.region)} ${regionName(section.region, i18n.language)}`
                 : t('home.pewpew.route.otherRegion')
@@ -530,12 +609,31 @@ export const CurrentProxyCard = ({
                   sx={subheaderSx}
                 >
                   <span>{label}</span>
-                  <span>{section.options.length}</span>
+                  <span>{matches}</span>
                 </ListSubheader>,
                 ...items,
               ]
             })}
           </Select>
+          {automatic && (
+            <Stack
+              direction="row"
+              spacing={0.5}
+              sx={{ alignItems: 'center', mt: 0.5 }}
+            >
+              <Typography variant="caption" color="text.secondary">
+                {t('home.pewpew.route.automatic')}
+              </Typography>
+              <Button
+                size="small"
+                disabled={disabled}
+                onClick={() => selectLine(selectedValue)}
+                sx={{ py: 0, minWidth: 0, fontSize: 12 }}
+              >
+                {t('home.pewpew.route.keep')}
+              </Button>
+            </Stack>
+          )}
         </FormControl>
       )}
     </Stack>

@@ -196,6 +196,7 @@ export interface TranslationResources {
           planExpiredContinue: string
           planExpiredShort: string
           remainingTraffic: string
+          renew: string
           renewHint: string
           title: string
           unavailable: string
@@ -351,8 +352,14 @@ export interface TranslationResources {
           copySuccess: string
         }
         failover: {
+          accept: string
           allDown: string
-          switched: string
+          dismiss: string
+          suggest: string
+          suggestOther: string
+          switching: string
+          systemBody: string
+          title: string
         }
         header: {
           about: string
@@ -362,6 +369,7 @@ export interface TranslationResources {
           feedbackHint: string
           preferences: string
           subtitle: string
+          subtitleConnected: string
           title: string
           wechat: string
           wechatCopied: string
@@ -378,8 +386,6 @@ export interface TranslationResources {
           autoCloseConnections: string
           autoCloseConnectionsHint: string
           autoLaunch: string
-          autoSwitchRoute: string
-          autoSwitchRouteHint: string
           autoUpdateRoutesOnStartup: string
           connection: string
           dark: string
@@ -387,16 +393,24 @@ export interface TranslationResources {
           language: string
           light: string
           restoreHint: string
+          routeAlert: string
+          routeAlertHint: string
           saveFailed: string
           silentStart: string
           startup: string
           title: string
         }
         route: {
+          automatic: string
           autoSelected: string
           invalidWhileConnected: string
+          keep: string
+          noMatch: string
           noneSelected: string
           otherRegion: string
+          removed: string
+          removedNow: string
+          search: string
           sortByDelay: string
           sortByOrder: string
           switchedToSmart: string
@@ -428,7 +442,9 @@ export interface TranslationResources {
           invalidUrl: string
           lastUpdated: string
           localFile: string
+          nothingToPaste: string
           notImported: string
+          pasteAndImport: string
           pasteFirst: string
           placeholder: string
           subscriptionLink: string

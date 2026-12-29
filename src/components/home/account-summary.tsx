@@ -6,6 +6,7 @@ import {
 import {
   Alert,
   Box,
+  Button,
   LinearProgress,
   Skeleton,
   Stack,
@@ -21,6 +22,7 @@ import {
   iconTileSx,
   insetPanelSx,
   isLightTheme,
+  pillButtonSx,
   sectionLabelSx,
   toneTextColor,
 } from '@/components/home/pewpew-ui'
@@ -36,6 +38,7 @@ interface AccountSummaryProps {
   evaluation: PewPewAccountEvaluation
   profile?: IProfileItem | null
   loading?: boolean
+  onRenew?: () => void
 }
 
 const GB = 1024 ** 3
@@ -50,6 +53,7 @@ export const AccountSummary = ({
   evaluation,
   profile,
   loading = false,
+  onRenew,
 }: AccountSummaryProps) => {
   const { i18n, t } = useTranslation()
   const isEnglish = i18n.language === 'en'
@@ -262,6 +266,18 @@ export const AccountSummary = ({
           severity={alert.severity}
           variant="outlined"
           sx={{ mt: 1, borderRadius: '12px', py: 0.25 }}
+          action={
+            onRenew && (
+              <Button
+                size="small"
+                color="inherit"
+                onClick={onRenew}
+                sx={pillButtonSx}
+              >
+                {t('home.pewpew.account.renew')}
+              </Button>
+            )
+          }
         >
           {t(alert.key)}
         </Alert>

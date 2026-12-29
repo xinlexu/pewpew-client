@@ -103,6 +103,18 @@ export const routeRegion = (name: string): string | null => {
   return REGION_PATTERNS.find(([, pattern]) => pattern.test(name))?.[0] ?? null
 }
 
+// Batches for replacing the route `name`: its region first, then the rest.
+export const splitByRegion = (
+  options: PewPewProxyOption[],
+  name: string,
+): PewPewProxyOption[][] => {
+  const region = routeRegion(name)
+  if (!region) return [options]
+  const same = options.filter((option) => routeRegion(option.name) === region)
+  const other = options.filter((option) => !same.includes(option))
+  return [same, other].filter((batch) => batch.length > 0)
+}
+
 export const regionFlag = (code: string) =>
   /^[A-Z]{2}$/.test(code)
     ? String.fromCodePoint(
@@ -133,6 +145,33 @@ export const regionName = (code: string, language: string) => {
     return code
   }
 }
+
+// Name plus region in Chinese, English and as a code, kept because a search
+// checks every route on each keystroke.
+const searchTexts = new Map<string, string>()
+
+const searchText = (name: string) => {
+  let text = searchTexts.get(name)
+  if (text === undefined) {
+    const region = routeRegion(name)
+    text = (
+      region
+        ? [name, region, regionName(region, 'zh'), regionName(region, 'en')]
+        : [name]
+    )
+      .join(' ')
+      .toLowerCase()
+    searchTexts.set(name, text)
+  }
+  return text
+}
+
+// "日本", "japan" and "jp" all find "🇯🇵 东京 02".
+export const routeMatches = (name: string, query: string) =>
+  query
+    .toLowerCase()
+    .split(/\s+/)
+    .every((word) => searchText(name).includes(word))
 
 export type RouteSort = 'default' | 'delay'
 

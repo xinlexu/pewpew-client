@@ -136,6 +136,7 @@
     "header": {
       "title": "PewPew 云客户端",
       "subtitle": "选择线路后，点击连接即可使用",
+      "subtitleConnected": "关掉窗口后会继续在托盘运行",
       "wechat": "微信 PewPew_VPN",
       "about": "关于",
       "preferences": "偏好设置",
@@ -158,6 +159,7 @@
       "dataExhaustedContinue": "流量已用尽，请续费后使用",
       "expiringSoon": "套餐即将到期，请及时续费",
       "lowData": "剩余流量较低，请留意使用",
+      "renew": "联系续费",
       "daysLeft": "还剩 {{count}} 天",
       "usedOfTotal": "已用 {{used}} / 共 {{total}}",
       "usage": "流量使用情况",
@@ -194,7 +196,7 @@
       "portBusy": "{{port}} 被其他程序占用",
       "otherApps": "其他代理软件",
       "noOtherApps": "未发现",
-      "standardHint": "适合浏览器和大多数应用",
+      "standardHint": "适合多数应用。游戏、Discord 语音连不上就换增强兼容",
       "enhancedHint": "适合游戏、Discord 语音等不走系统代理的应用，首次使用需要授权",
       "serviceUnavailable": "后台服务还没准备好。增强兼容需要系统授权，请重试",
       "permissionDenied": "需要系统授权才能使用增强兼容。请重试，并在 Windows 弹出的窗口中点“是”。",
@@ -255,6 +257,8 @@
       "localFile": "本地配置文件",
       "placeholder": "粘贴订阅链接",
       "import": "导入线路",
+      "pasteAndImport": "粘贴并导入",
+      "nothingToPaste": "剪贴板里没有订阅链接。先在微信里复制链接，再点一次。",
       "update": "更新线路",
       "importYaml": "导入 YAML 文件",
       "yamlSupport": "支持 .yaml / .yml 配置文件",
@@ -309,8 +313,8 @@
       "autoCloseConnections": "切换线路时断开旧连接",
       "autoCloseConnectionsHint": "切换线路或模式后，正在进行的连接会立即改用新线路",
       "restoreHint": "退出时如果处于已连接状态，下次启动会自动恢复连接。",
-      "autoSwitchRoute": "线路断开时自动换线",
-      "autoSwitchRouteHint": "每 30 秒检查线路，连续两次失败后自动换线。增强兼容优先选支持 UDP 的线路。"
+      "routeAlert": "线路连不上时提醒我",
+      "routeAlertHint": "每 30 秒检查一次，连续两次连不上就提醒。你点了“换过去”才会换线。"
     },
     "about": {
       "title": "关于 / 开源许可",
@@ -330,7 +334,13 @@
       "switchedToSmart": "直连模式不经过线路，已切换到智能模式",
       "sortByDelay": "按延迟排序",
       "sortByOrder": "按订阅顺序",
-      "otherRegion": "其他"
+      "otherRegion": "其他",
+      "search": "搜索线路，例如：日本",
+      "noMatch": "没有匹配的线路",
+      "removed": "「{{name}}」已经不在你的订阅里了。",
+      "removedNow": "暂时换成了「{{name}}」，可以在线路列表里另选。",
+      "automatic": "线路由订阅自动挑选，可能会变。",
+      "keep": "固定这条"
     },
     "support": {
       "wechatTitle": "添加客服微信",
@@ -445,7 +455,13 @@
       }
     },
     "failover": {
-      "switched": "线路 {{from}} 连不上，已自动换到 {{to}}（{{delay}} ms）",
+      "title": "线路 {{name}} 连不上",
+      "suggest": "要换到 {{name}} 吗？延迟 {{delay}} ms。",
+      "suggestOther": "没有能用的同地区线路，要换到 {{name}} 吗？延迟 {{delay}} ms。",
+      "accept": "换过去",
+      "switching": "正在换…",
+      "dismiss": "先不换",
+      "systemBody": "打开 PewPew 云，可以换一条能用的线路。",
       "allDown": "所有线路都连不上，可能是这台电脑的网络断了。"
     }
   }

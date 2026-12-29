@@ -6,9 +6,11 @@ import {
   arrangeRoutes,
   isUsableDelay,
   pickFastestRoute,
+  routeMatches,
   regionFlag,
   routeRegion,
   selectionUsesAutoGroup,
+  splitByRegion,
 } from '../src/utils/route-health.ts'
 
 test('enhanced failover prefers responding UDP routes and falls back when none respond', () => {
@@ -203,4 +205,28 @@ test('the verdict names the first broken link and the fix', () => {
   assert.equal(judge({ foreign: 3500 }).action, 'fastestRoute')
   assert.equal(judge({ clashMode: 'global' }).key, 'okGlobal')
   assert.equal(judge({ otherApps: null, domestic: null }).key, 'okPartial')
+})
+
+test('replacements for a failed route start with its own region', () => {
+  const names = (batches) => batches.map((batch) => batch.map((r) => r.name))
+  const routes = ['🇺🇸 美国 02', '🇭🇰 香港 01', 'US 03', '备用'].map(route)
+  assert.deepEqual(names(splitByRegion(routes, '美国 01')), [
+    ['🇺🇸 美国 02', 'US 03'],
+    ['🇭🇰 香港 01', '备用'],
+  ])
+  // Nothing else in the region, or an unknown region: one batch.
+  assert.deepEqual(names(splitByRegion(routes, '🇯🇵 日本 01')), [
+    routes.map((r) => r.name),
+  ])
+  assert.deepEqual(names(splitByRegion(routes, '专线 A')), [
+    routes.map((r) => r.name),
+  ])
+})
+
+test('route search understands names, regions and codes', () => {
+  for (const query of ['日本', 'japan', 'JP', '东京', '日本 02', ''])
+    assert.ok(routeMatches('🇯🇵 东京 02', query), query)
+  assert.equal(routeMatches('🇯🇵 东京 02', '美国'), false)
+  assert.equal(routeMatches('🇯🇵 东京 02', '日本 03'), false)
+  assert.ok(routeMatches('专线 A', '专线'))
 })

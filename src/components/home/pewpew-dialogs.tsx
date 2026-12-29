@@ -87,8 +87,8 @@ const DialogHeader = ({
 
 export const PreferencesDialog = ({
   autoUpdateRoutesOnStartup,
-  autoSwitchRoute,
-  onAutoSwitchRouteChange,
+  routeAlertEnabled,
+  onRouteAlertChange,
   open,
   onClose,
   onAutoUpdateRoutesOnStartupChange,
@@ -97,8 +97,8 @@ export const PreferencesDialog = ({
   repairingNetwork,
 }: {
   autoUpdateRoutesOnStartup: boolean
-  autoSwitchRoute: boolean
-  onAutoSwitchRouteChange: (enabled: boolean) => void
+  routeAlertEnabled: boolean
+  onRouteAlertChange: (enabled: boolean) => void
   open: boolean
   onClose: () => void
   onAutoUpdateRoutesOnStartupChange: (enabled: boolean) => void
@@ -265,11 +265,11 @@ export const PreferencesDialog = ({
 
           <PreferenceSection title={t('home.pewpew.preferences.connection')}>
             <PreferenceSwitch
-              label={t('home.pewpew.preferences.autoSwitchRoute')}
-              description={t('home.pewpew.preferences.autoSwitchRouteHint')}
-              checked={autoSwitchRoute}
+              label={t('home.pewpew.preferences.routeAlert')}
+              description={t('home.pewpew.preferences.routeAlertHint')}
+              checked={routeAlertEnabled}
               disabled={preferenceDisabled}
-              onChange={onAutoSwitchRouteChange}
+              onChange={onRouteAlertChange}
             />
             <PreferenceSwitch
               label={t('home.pewpew.preferences.autoCloseConnections')}

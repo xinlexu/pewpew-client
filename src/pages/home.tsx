@@ -54,6 +54,7 @@ import {
 } from '@/components/home/pewpew-ui'
 import { UpdateDialog } from '@/components/home/pewpew-update'
 import { ProxyTunCard } from '@/components/home/proxy-tun-card'
+import { RouteDownBanner } from '@/components/home/route-down-banner'
 import { SpeedTestDialog } from '@/components/home/speed-test'
 import {
   refreshConnectionState,
@@ -61,10 +62,11 @@ import {
 } from '@/hooks/use-connection-state'
 import { useDailyUpdateCheck, usePewPewUpdate } from '@/hooks/use-pewpew-update'
 import { useProfiles } from '@/hooks/use-profiles'
+import { useRemovedRouteNotice } from '@/hooks/use-removed-route-notice'
 import {
-  readAutoSwitchRoute,
+  readRouteAlertEnabled,
   useRouteFailover,
-  writeAutoSwitchRoute,
+  writeRouteAlertEnabled,
 } from '@/hooks/use-route-failover'
 import { useRouteGuard, useRoutesBusy } from '@/hooks/use-route-guard'
 import { useVerge } from '@/hooks/use-verge'
@@ -91,7 +93,7 @@ import {
 import {
   PEWPEW_LAST_YAML_PROFILE_KEY,
   PEWPEW_UNKNOWN_STATUS,
-  PewPewAccountEvaluation,
+  type PewPewAccountEvaluation,
   evaluatePewPewAccountState,
   extractPewPewSubscriptionStatus,
   resolvePewPewProxyGroup,
@@ -201,6 +203,8 @@ const HomePage = () => {
   const [preparingConnection, setPreparingConnection] = useState(false)
   const controlsBusy = connectionBusy || routesBusy || preparingConnection
   const [lineSyncing, setLineSyncing] = useState(false)
+  // Routes updating at startup while a resumed connection stays usable.
+  const [backgroundUpdating, setBackgroundUpdating] = useState(false)
   const [aboutOpen, setAboutOpen] = useState(false)
   const [preferencesOpen, setPreferencesOpen] = useState(false)
   const [supportMode, setSupportMode] = useState<SupportMode | null>(null)
@@ -222,7 +226,9 @@ const HomePage = () => {
   const [autoUpdateRoutesOnStartup, setAutoUpdateRoutesOnStartup] = useState(
     readAutoUpdateRoutesOnStartup,
   )
-  const [autoSwitchRoute, setAutoSwitchRoute] = useState(readAutoSwitchRoute)
+  const [routeAlertEnabled, setRouteAlertEnabled] = useState(
+    readRouteAlertEnabled,
+  )
   const [, refreshDelaySummary] = useReducer((value: number) => value + 1, 0)
   const startupUpdateRanRef = useRef(false)
   const routeRepairKeyRef = useRef('')
@@ -273,6 +279,28 @@ const HomePage = () => {
       : ''
   })()
 
+  useRemovedRouteNotice({
+    ready: !lineSyncing && !backgroundUpdating,
+    profile: current?.uid,
+    mode: clashConfig?.mode,
+    proxies,
+    routes: proxyGroupResult,
+  })
+
+  const routeFailover = useRouteFailover(
+    routeAlertEnabled &&
+      connectionEnabled &&
+      hasUsableRoutes &&
+      !accountEvaluation.blocked &&
+      !lineSyncing &&
+      !backgroundUpdating,
+  )
+  // Picking another route answers the prompt right away.
+  const routeAlert =
+    routeFailover.alert?.from === proxyGroupResult.currentName
+      ? routeFailover.alert
+      : null
+
   const accountBlockedText = getAccountBlockedText(accountEvaluation, t)
   const accountBlockedContinueText = getAccountBlockedContinueText(
     accountEvaluation,
@@ -315,6 +343,13 @@ const HomePage = () => {
         statusDetail: connectionEnabled
           ? t('home.pewpew.route.invalidWhileConnected')
           : t('home.pewpew.route.noneSelected'),
+        statusTone: 'warning',
+      }
+    if (connectionEnabled && routeFailover.downRoute === currentLine.name)
+      return {
+        statusDetail: t('home.pewpew.failover.title', {
+          name: currentLine.name,
+        }),
         statusTone: 'warning',
       }
     return {
@@ -486,18 +521,10 @@ const HomePage = () => {
     [],
   )
 
-  const handleAutoSwitchRouteChange = useCallback((enabled: boolean) => {
-    writeAutoSwitchRoute(enabled)
-    setAutoSwitchRoute(enabled)
+  const handleRouteAlertChange = useCallback((enabled: boolean) => {
+    writeRouteAlertEnabled(enabled)
+    setRouteAlertEnabled(enabled)
   }, [])
-
-  useRouteFailover(
-    autoSwitchRoute &&
-      connectionEnabled &&
-      hasUsableRoutes &&
-      !accountEvaluation.blocked &&
-      !lineSyncing,
-  )
 
   // Another proxy app or a taken proxy port makes every route time out.
   const resolveConflicts = useCallback(
@@ -562,30 +589,36 @@ const HomePage = () => {
     if (startupUpdateRanRef.current) return
     if (
       !autoUpdateRoutesOnStartup ||
+      !verge ||
       !current?.uid ||
       current.type !== 'remote'
     )
       return
-    if (connectionEnabled || lineSyncing || connectionBusy) {
-      startupUpdateRanRef.current = true
-      return
-    }
-
     startupUpdateRanRef.current = true
-    queueMicrotask(() => setLineSyncing(true))
+    if (lineSyncing || connectionBusy) return
+
+    // Quitting while connected resumes the connection at the next start. Those
+    // users need fresh routes too, but must be able to disconnect meanwhile.
+    const resumed =
+      connectionEnabled ||
+      !!verge.enable_system_proxy ||
+      !!verge.enable_tun_mode
+    const setUpdating = resumed ? setBackgroundUpdating : setLineSyncing
+    queueMicrotask(() => setUpdating(true))
 
     void (async () => {
       try {
+        // Also reloads the core, which keeps the selected route.
         await updateProfile(current.uid, current.option)
-        const enhanced = await enhanceProfiles()
-        if (!enhanced) throw new Error('route enhancement failed')
+        if (!resumed && !(await enhanceProfiles()))
+          throw new Error('route enhancement failed')
         await mutateProfiles()
         await refreshAll()
       } catch (error) {
         console.error('[PewPew] 启动时自动更新线路失败:', error)
         showNotice.info(t('home.pewpew.subscription.autoUpdateFailed'))
       } finally {
-        setLineSyncing(false)
+        setUpdating(false)
       }
     })()
   }, [
@@ -599,6 +632,7 @@ const HomePage = () => {
     mutateProfiles,
     refreshAll,
     t,
+    verge,
   ])
 
   // While connected, never leave traffic on an info node or DIRECT: pick a
@@ -702,6 +736,7 @@ const HomePage = () => {
           onOpenWechat={() => openSupport('wechat')}
           onFeedback={() => openSupport('feedback')}
           updateAvailable={!!availableUpdate}
+          connected={connectionEnabled}
         />
 
         {stage !== 'onboarding' && (
@@ -713,6 +748,15 @@ const HomePage = () => {
               { px: { xs: 2, sm: 3 }, py: { xs: 2.5, sm: 2.75 } },
             ]}
           >
+            {routeAlert && (
+              <RouteDownBanner
+                alert={routeAlert}
+                switching={routeFailover.switching}
+                disabled={controlsBusy}
+                onAccept={() => void routeFailover.accept()}
+                onDismiss={routeFailover.dismiss}
+              />
+            )}
             <Box
               sx={{
                 display: 'grid',
@@ -774,6 +818,7 @@ const HomePage = () => {
                   evaluation={accountEvaluation}
                   profile={current}
                   loading={routesLoading}
+                  onRenew={() => openSupport('wechat')}
                 />
               </Stack>
             </Box>
@@ -784,7 +829,7 @@ const HomePage = () => {
           <HomeProfileCard
             variant={stage === 'onboarding' ? 'onboarding' : 'compact'}
             current={current}
-            busy={lineSyncing || controlsBusy}
+            busy={lineSyncing || backgroundUpdating || controlsBusy}
             onProfileUpdated={mutateProfiles}
             onSyncingChange={setLineSyncing}
           />
@@ -823,8 +868,8 @@ const HomePage = () => {
       />
       <PreferencesDialog
         autoUpdateRoutesOnStartup={autoUpdateRoutesOnStartup}
-        autoSwitchRoute={autoSwitchRoute}
-        onAutoSwitchRouteChange={handleAutoSwitchRouteChange}
+        routeAlertEnabled={routeAlertEnabled}
+        onRouteAlertChange={handleRouteAlertChange}
         open={preferencesOpen}
         onClose={() => setPreferencesOpen(false)}
         onAutoUpdateRoutesOnStartupChange={
@@ -844,12 +889,14 @@ const PewPewHeader = ({
   onOpenWechat,
   onFeedback,
   updateAvailable,
+  connected,
 }: {
   onAbout: () => void
   onPreferences: () => void
   onOpenWechat: () => void
   onFeedback: () => void
   updateAvailable: boolean
+  connected: boolean
 }) => {
   const { t } = useTranslation()
 
@@ -920,7 +967,11 @@ const PewPewHeader = ({
             noWrap
             sx={{ mt: 0.25, fontWeight: 500, fontSize: { xs: 12.5, sm: 13.5 } }}
           >
-            {t('home.pewpew.header.subtitle')}
+            {t(
+              connected
+                ? 'home.pewpew.header.subtitleConnected'
+                : 'home.pewpew.header.subtitle',
+            )}
           </Typography>
         </Box>
       </Stack>

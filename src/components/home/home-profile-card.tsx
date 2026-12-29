@@ -265,9 +265,9 @@ export const HomeProfileCard = ({
     [],
   )
 
-  const handleImport = useLockFn(async () => {
+  const handleImport = useLockFn(async (input: string = subscriptionUrl) => {
     if (busy || syncingRef.current) return
-    const url = normalizeSubscriptionUrlInput(subscriptionUrl)
+    const url = normalizeSubscriptionUrlInput(input)
     if (url !== subscriptionUrl) setSubscriptionUrl(url)
 
     if (!url) {
@@ -318,6 +318,19 @@ export const HomeProfileCard = ({
     } finally {
       setSyncingState(false)
     }
+  })
+
+  // With an empty field the import button also does the pasting: customers copy
+  // the link in WeChat and need one click here.
+  const handlePasteAndImport = useLockFn(async () => {
+    const text = await readText().catch(() => '')
+    const url = normalizeSubscriptionUrlInput(text)
+    if (!isSubscriptionUrl(url)) {
+      setStatusKey('home.pewpew.subscription.nothingToPaste')
+      return
+    }
+    setSubscriptionUrl(url)
+    await handleImport(url)
   })
 
   const handleUpdate = useLockFn(async () => {
@@ -711,8 +724,10 @@ export const HomeProfileCard = ({
         />
         <Button
           variant="contained"
-          onClick={handleImport}
-          disabled={!canImport || syncing || busy}
+          onClick={() =>
+            void (subscriptionUrl ? handleImport() : handlePasteAndImport())
+          }
+          disabled={(!!subscriptionUrl && !canImport) || syncing || busy}
           startIcon={
             syncing ? (
               <CircularProgress size={16} color="inherit" thickness={5} />
@@ -728,7 +743,11 @@ export const HomeProfileCard = ({
             px: 2.5,
           }}
         >
-          {t('home.pewpew.subscription.import')}
+          {t(
+            subscriptionUrl
+              ? 'home.pewpew.subscription.import'
+              : 'home.pewpew.subscription.pasteAndImport',
+          )}
         </Button>
       </Stack>
 

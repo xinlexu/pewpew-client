@@ -17,8 +17,21 @@ localStorage.setItem(
   'pewpew-auto-update-routes-on-startup',
   params.has('autoUpdate') ? 'true' : 'false',
 )
-if (params.has('noAutoSwitch'))
-  localStorage.setItem('pewpew-auto-switch-route', 'false')
+// A first start has no stored choice.
+if (params.has('firstStart'))
+  localStorage.removeItem('pewpew-auto-update-routes-on-startup')
+// The route in use when the client was last open.
+if (params.get('lastRoute'))
+  localStorage.setItem(
+    'pewpew-last-route',
+    JSON.stringify({
+      profile: 'R1',
+      mode: 'rule',
+      name: params.get('lastRoute'),
+    }),
+  )
+if (params.has('noRouteAlert'))
+  localStorage.setItem('pewpew-route-down-alert', 'false')
 
 const connected = ['connected', 'enhanced', 'failedEnhanced'].includes(scenario)
 const enhanced =
@@ -42,6 +55,12 @@ const routeNames = longNames
       '🇺🇸 美国 01',
       '🇰🇷 韩国 01',
       '🇬🇧 英国 01',
+      // A long list, like real subscriptions with dozens of routes.
+      ...(params.has('manyRoutes')
+        ? Array.from({ length: 16 }, (_, i) =>
+            i % 2 ? `🇯🇵 东京 ${i + 10}` : `🇺🇸 洛杉矶 ${i + 10}`,
+          )
+        : []),
     ]
 
 let transientTimeout = params.has('transientTimeout')
@@ -120,6 +139,17 @@ function populateRoutes() {
     now: params.get('globalNow') || 'PewPew 云',
   })
 }
+// The core keeps the selection unless the route is gone; then the group falls
+// back to its first entry.
+function removeRoute(gone: string) {
+  delete records[gone]
+  for (const record of Object.values(records)) {
+    if (!record.all) continue
+    record.all = record.all.filter((name: string) => name !== gone)
+    if (record.now === gone)
+      record.now = record.all.find((name: string) => routeNames.includes(name))
+  }
+}
 if (hasProfile) populateRoutes()
 
 const state = {
@@ -179,7 +209,14 @@ const state = {
 
 const calls: Array<{ command: string; args: any; mode: string }> = []
 const speedTest = { running: false, cancelled: false }
-;(window as any).homeTest = { state, records, calls, unknown: [] as string[] }
+;(window as any).homeTest = {
+  state,
+  records,
+  calls,
+  unknown: [] as string[],
+  // Routes that stop answering; tests may change the list later.
+  deadRoutes: (params.get('deadRoutes') || '').split(','),
+}
 
 mockWindows('main')
 mockIPC(
@@ -281,12 +318,16 @@ mockIPC(
         await new Promise((r) =>
           setTimeout(r, Number(params.get('updateDelay') || 300)),
         )
+        if (params.has('updateFails')) throw new Error('unreachable')
+        if (params.get('dropRoute')) removeRoute(params.get('dropRoute')!)
         return null
       case 'enhance_profiles':
         return { status: 'valid' }
       case 'patch_profiles_config':
         Object.assign(state.profiles, args.profiles)
         populateRoutes()
+        if (params.get('importWithout'))
+          removeRoute(params.get('importWithout')!)
         return { status: 'valid' }
       case 'import_profile':
       case 'create_profile':
@@ -374,8 +415,8 @@ mockIPC(
           transientTimeout = false
           return { delay: 0 }
         }
-        // deadRoutes lists routes that stop answering (mihomo reports 0).
-        const dead = (params.get('deadRoutes') || '').split(',')
+        // mihomo reports 0 for a route that does not answer.
+        const dead: string[] = (window as any).homeTest.deadRoutes
         if (dead.includes(args.proxyName)) return { delay: 0 }
         await new Promise((r) => setTimeout(r, 300))
         // Routes keep their fixture latency, so sorting is predictable.
@@ -414,6 +455,10 @@ mockIPC(
         if (group && !params.has('ignoreSelection')) group.now = args.node
         return null
       }
+      case 'plugin:notification|notify':
+        return null
+      case 'plugin:window|is_focused':
+        return !params.has('unfocused')
       case 'plugin:mihomo|close_all_connections':
       case 'plugin:mihomo|ws_cleanup_all':
         return null
@@ -427,6 +472,7 @@ mockIPC(
       case 'plugin:window|theme':
         return theme
       case 'plugin:clipboard-manager|read_text':
+        if (params.has('noClipboard')) return 'hello'
         return '  https://sub.example.invalid/api?token=fixture  '
       case 'plugin:clipboard-manager|write_text':
         return null

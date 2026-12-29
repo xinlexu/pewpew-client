@@ -136,6 +136,7 @@
     "header": {
       "title": "PewPew Cloud Client",
       "subtitle": "Choose a route, then connect",
+      "subtitleConnected": "Keeps running in the tray after you close the window",
       "wechat": "WeChat PewPew_VPN",
       "about": "About",
       "preferences": "Preferences",
@@ -158,6 +159,7 @@
       "dataExhaustedContinue": "Data used up. Please renew to continue.",
       "expiringSoon": "Your plan expires soon. Please renew.",
       "lowData": "Data is running low.",
+      "renew": "Renew",
       "daysLeft": "Days left: {{count}}",
       "usedOfTotal": "{{used}} of {{total}} used",
       "usage": "Data usage",
@@ -194,7 +196,7 @@
       "portBusy": "{{port}} is used by another program",
       "otherApps": "Other proxy apps",
       "noOtherApps": "None found",
-      "standardHint": "Works for browsers and most apps",
+      "standardHint": "Works for browsers and most apps. If games or Discord voice fail, use Enhanced.",
       "enhancedHint": "For games, Discord voice and apps that ignore the system proxy. Needs permission the first time.",
       "serviceUnavailable": "The background service isn't ready. Enhanced mode needs system permission. Please try again.",
       "permissionDenied": "Enhanced mode needs your permission. Try again and choose Yes in the Windows prompt.",
@@ -255,6 +257,8 @@
       "localFile": "Local Config File",
       "placeholder": "Paste subscription link",
       "import": "Import Routes",
+      "pasteAndImport": "Paste and import",
+      "nothingToPaste": "No subscription link on the clipboard. Copy the link in WeChat, then try again.",
       "update": "Update Routes",
       "importYaml": "Import YAML File",
       "yamlSupport": "Supports .yaml / .yml config files",
@@ -309,8 +313,8 @@
       "autoCloseConnections": "Close old connections when switching routes",
       "autoCloseConnectionsHint": "Open connections move to the new route right away after you change routes or modes.",
       "restoreHint": "If you quit while connected, the connection is restored the next time the client starts.",
-      "autoSwitchRoute": "Switch routes automatically",
-      "autoSwitchRouteHint": "Checks every 30 seconds and switches after two failures. Enhanced mode prefers routes with UDP support."
+      "routeAlert": "Tell me when a route stops working",
+      "routeAlertHint": "Checks every 30 seconds and asks after two failures. The route only changes if you agree."
     },
     "about": {
       "title": "About / Open Source Licenses",
@@ -330,7 +334,13 @@
       "switchedToSmart": "Direct mode skips the routes, so Smart Mode was turned on.",
       "sortByDelay": "Sort by latency",
       "sortByOrder": "Subscription order",
-      "otherRegion": "Other"
+      "otherRegion": "Other",
+      "search": "Search routes, for example Japan",
+      "noMatch": "No matching routes",
+      "removed": "“{{name}}” is no longer in your subscription.",
+      "removedNow": "“{{name}}” is used for now. You can pick another route.",
+      "automatic": "Your subscription picks this route and may change it.",
+      "keep": "Keep this one"
     },
     "support": {
       "wechatTitle": "Add Support on WeChat",
@@ -445,7 +455,13 @@
       }
     },
     "failover": {
-      "switched": "Route {{from}} stopped answering; switched to {{to}} ({{delay}} ms)",
+      "title": "Route {{name}} is not responding",
+      "suggest": "Switch to {{name}}? Latency {{delay}} ms.",
+      "suggestOther": "No route in the same region works. Switch to {{name}}? Latency {{delay}} ms.",
+      "accept": "Switch",
+      "switching": "Switching…",
+      "dismiss": "Not now",
+      "systemBody": "Open PewPew Cloud to switch to a working route.",
       "allDown": "No route answers. This computer's network may be down."
     }
   }
