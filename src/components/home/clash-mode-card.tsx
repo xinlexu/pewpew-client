@@ -18,7 +18,7 @@ import {
   useClashModeChange,
   type VisibleClashMode,
 } from '@/hooks/use-clash-mode-change'
-import { useClashConfigData } from '@/providers/app-data-context'
+import { useAppData } from '@/providers/app-data-context'
 
 const CLASH_MODES = ['rule', 'global', 'direct'] as const
 type ClashMode = (typeof CLASH_MODES)[number]
@@ -47,7 +47,7 @@ interface ClashModeCardProps {
 
 export const ClashModeCard = ({ disabled = false }: ClashModeCardProps) => {
   const { t } = useTranslation()
-  const { clashConfig } = useClashConfigData()
+  const { clashConfig } = useAppData()
   const {
     mutateAsync: onChangeMode,
     isPending,

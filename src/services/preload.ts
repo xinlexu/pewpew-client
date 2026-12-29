@@ -1,46 +1,12 @@
 import { getVergeConfig } from './cmds'
 import {
-  cacheLanguage,
+  changeLanguage,
   getCachedClientLanguageMode,
   getCachedLanguage,
-  initializeLanguage,
   resolveClientLanguage,
-  resolveClientLanguageMode,
-  resolveSystemClientLanguage,
 } from './i18n'
 
 let vergeConfigCache: IVergeConfig | null | undefined
-
-const detectSystemTheme = (): 'light' | 'dark' => {
-  if (typeof window === 'undefined' || typeof window.matchMedia !== 'function')
-    return 'light'
-  return window.matchMedia('(prefers-color-scheme: dark)').matches
-    ? 'dark'
-    : 'light'
-}
-
-const getThemeModeFromWindow = (): IVergeConfig['theme_mode'] | undefined => {
-  if (typeof window === 'undefined') return undefined
-  const mode = (
-    window as typeof window & {
-      __VERGE_INITIAL_THEME_MODE?: unknown
-    }
-  ).__VERGE_INITIAL_THEME_MODE
-  if (mode === 'light' || mode === 'dark' || mode === 'system') {
-    return mode
-  }
-  return undefined
-}
-
-export const resolveThemeMode = (
-  vergeConfig?: IVergeConfig | null,
-): 'light' | 'dark' => {
-  const initialMode = vergeConfig?.theme_mode ?? getThemeModeFromWindow()
-  if (initialMode === 'dark' || initialMode === 'light') {
-    return initialMode
-  }
-  return detectSystemTheme()
-}
 
 export const setPreloadConfig = (config: IVergeConfig | null) => {
   vergeConfigCache = config
@@ -48,65 +14,38 @@ export const setPreloadConfig = (config: IVergeConfig | null) => {
 
 export const getPreloadConfig = () => vergeConfigCache
 
-export const preloadConfig = async () => {
+export const resolveThemeMode = (
+  vergeConfig?: IVergeConfig | null,
+): 'light' | 'dark' => {
+  const mode =
+    vergeConfig?.theme_mode ??
+    (window as { __VERGE_INITIAL_THEME_MODE?: unknown })
+      .__VERGE_INITIAL_THEME_MODE
+  if (mode === 'dark' || mode === 'light') return mode
+  return window.matchMedia?.('(prefers-color-scheme: dark)').matches
+    ? 'dark'
+    : 'light'
+}
+
+const preloadConfig = async () => {
   try {
-    const config = await getVergeConfig()
-    setPreloadConfig(config)
-    return config
+    setPreloadConfig(await getVergeConfig())
   } catch (error) {
     console.warn('[preload.ts] Failed to read client config:', error)
     setPreloadConfig(null)
-    return null
   }
-}
-
-export const preloadLanguage = async (
-  vergeConfig?: IVergeConfig | null,
-  loadConfig: () => Promise<IVergeConfig | null> = preloadConfig,
-) => {
-  const cachedClientLanguageMode = getCachedClientLanguageMode()
-  if (cachedClientLanguageMode) {
-    return resolveClientLanguageMode(cachedClientLanguageMode)
-  }
-
-  const cachedLanguage = getCachedLanguage()
-  if (cachedLanguage) {
-    return resolveClientLanguage(cachedLanguage)
-  }
-
-  let resolvedConfig = vergeConfig
-
-  if (resolvedConfig === undefined) {
-    try {
-      resolvedConfig = await loadConfig()
-    } catch (error) {
-      console.warn(
-        '[preload.ts] Failed to read language from client config:',
-        error,
-      )
-      resolvedConfig = null
-    }
-  }
-
-  const languageFromConfig = resolvedConfig?.language
-  if (languageFromConfig) {
-    const resolved = resolveClientLanguage(languageFromConfig)
-    cacheLanguage(resolved)
-    return resolved
-  }
-
-  const browserLanguage = resolveSystemClientLanguage()
-  cacheLanguage(browserLanguage)
-  return browserLanguage
+  return getPreloadConfig()
 }
 
 export const preloadAppData = async () => {
   const configPromise = preloadConfig()
-  const initialLanguage = await preloadLanguage(undefined, () => configPromise)
+  // A saved choice avoids waiting for the config before picking the language.
+  const saved = getCachedClientLanguageMode() ?? getCachedLanguage()
   const [config] = await Promise.all([
     configPromise,
-    initializeLanguage(initialLanguage),
+    changeLanguage(
+      resolveClientLanguage(saved ?? (await configPromise)?.language),
+    ),
   ])
-  const initialThemeMode = resolveThemeMode(config)
-  return { initialThemeMode }
+  return { initialThemeMode: resolveThemeMode(config) }
 }

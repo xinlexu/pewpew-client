@@ -57,12 +57,12 @@ export const useRouteGuard = () => {
         if (!target.selectionPath?.length)
           throw new Error('No selectable route')
 
-        const applied = await selectRoute(
-          result.group.name,
-          target.name,
-          result.group.now,
-          target.selectionPath,
-        )
+        const applied = await selectRoute({
+          groupName: result.group.name,
+          proxyName: target.name,
+          previousProxy: result.group.now,
+          path: target.selectionPath,
+        })
         if (applied) {
           const verified = resolvePewPewProxyGroup(await calcuProxies(), mode)
           if (

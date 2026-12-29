@@ -9,7 +9,7 @@ import {
 } from '@/services/cmds'
 import { PEWPEW_DEFAULT_MIXED_PORT } from '@/utils/pewpew-ports'
 
-export type ProxyConflict = {
+type ProxyConflict = {
   // Other proxy clients that are running.
   apps: string[]
   // Configured proxy port the core could not open, or null when it is fine.

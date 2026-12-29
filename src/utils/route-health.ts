@@ -10,7 +10,7 @@ export const isUsableDelay = (
   delay > 0 &&
   delay < 10000
 
-export type FastestRoute = { option: PewPewProxyOption; delay: number }
+type FastestRoute = { option: PewPewProxyOption; delay: number }
 
 // The route that answered fastest, skipping `exclude` (the route that failed).
 export const pickFastestRoute = (

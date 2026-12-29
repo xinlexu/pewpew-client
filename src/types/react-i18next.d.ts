@@ -6,7 +6,7 @@ import type {
   UseTranslationResponse,
 } from 'react-i18next'
 
-import type { TranslationKey } from './generated/i18n-keys'
+import type { TranslationKey } from './translation-key'
 
 type EnforcedTranslationKey<Key extends string> = string extends Key
   ? string

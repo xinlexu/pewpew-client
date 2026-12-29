@@ -1,17 +1,12 @@
-import { useEffect, useRef } from 'react'
+import { useEffect } from 'react'
 
-import { hideInitialOverlay } from '../utils'
-
-export const useLoadingOverlay = (themeReady: boolean) => {
-  const doneRef = useRef(false)
-
+// Fades out the plain background index.html shows until the app has rendered.
+export const useLoadingOverlay = () => {
   useEffect(() => {
-    if (!themeReady || doneRef.current) return
-    doneRef.current = true
-
-    const timer = hideInitialOverlay()
-    return () => {
-      if (timer !== undefined) window.clearTimeout(timer)
-    }
-  }, [themeReady])
+    const overlay = document.getElementById('initial-loading-overlay')
+    if (!overlay) return
+    overlay.dataset.hidden = 'true'
+    const timer = window.setTimeout(() => overlay.remove(), 200)
+    return () => window.clearTimeout(timer)
+  }, [])
 }

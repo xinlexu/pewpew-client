@@ -465,7 +465,7 @@ mockIPC(
       case 'plugin:app|version':
         return '0.1.0'
       case 'plugin:window|is_decorated':
-        return true
+        return !params.has('undecorated')
       case 'plugin:window|is_maximized':
       case 'plugin:window|is_fullscreen':
         return false

@@ -37,7 +37,7 @@ import {
 } from '@/components/home/pewpew-ui'
 import { useClashModeChange } from '@/hooks/use-clash-mode-change'
 import { useFastestRoute } from '@/hooks/use-fastest-route'
-import { getIpInfo } from '@/services/api'
+import { type ExitInfo, getExitInfo } from '@/services/api'
 import {
   calcuProxies,
   cmdTestDelay,
@@ -73,7 +73,6 @@ const EXIT_LOOKUP_TIMEOUT = 6000
 const ROUTE_SLOW_MS = 800
 
 type Timed = { running: boolean; ms: number | null }
-type ExitInfo = { code: string; country: string; org: string }
 
 type LocalFacts = {
   core: boolean
@@ -220,7 +219,7 @@ export const ConnectionCheckDialog = ({
         )
     // The exit location is extra detail: it never holds up the verdict.
     void Promise.race([
-      getIpInfo(),
+      getExitInfo(),
       new Promise<never>((_, reject) =>
         window.setTimeout(
           () => reject(new Error('timeout')),
@@ -228,13 +227,6 @@ export const ConnectionCheckDialog = ({
         ),
       ),
     ])
-      .then(
-        (info): ExitInfo => ({
-          code: info.country_code?.toUpperCase() ?? '',
-          country: info.country ?? '',
-          org: info.asn_organization || info.organization || '',
-        }),
-      )
       .catch(() => null)
       .then((info) =>
         update((prev) => ({ ...prev, exit: { running: false, info } })),

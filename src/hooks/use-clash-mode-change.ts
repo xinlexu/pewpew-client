@@ -4,11 +4,7 @@ import { closeAllConnections } from 'tauri-plugin-mihomo-api'
 
 import { useRouteGuard } from '@/hooks/use-route-guard'
 import { useVerge } from '@/hooks/use-verge'
-import {
-  useAppRefreshers,
-  useClashConfigData,
-  useProxiesData,
-} from '@/providers/app-data-context'
+import { useAppData, useAppRefreshers } from '@/providers/app-data-context'
 import { patchClashMode } from '@/services/cmds'
 import { showNotice } from '@/services/notice-service'
 import { resolvePewPewProxyGroup } from '@/utils/pewpew-client'
@@ -20,8 +16,7 @@ export type VisibleClashMode = 'rule' | 'global'
 export const useClashModeChange = () => {
   const { t } = useTranslation()
   const { verge } = useVerge()
-  const { clashConfig } = useClashConfigData()
-  const { proxies } = useProxiesData()
+  const { clashConfig, proxies } = useAppData()
   const { refreshClashConfig } = useAppRefreshers()
   const { ensureValidRoute } = useRouteGuard()
 

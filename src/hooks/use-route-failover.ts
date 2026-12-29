@@ -53,9 +53,13 @@ export type RouteAlert = {
   crossRegion: boolean
 }
 
-const probe = async (name: string, url: string) => {
+const probe = async (name: string) => {
   try {
-    const result = await delayProxyByName(name, url, PROBE_TIMEOUT)
+    const result = await delayProxyByName(
+      name,
+      delayManager.testUrl,
+      PROBE_TIMEOUT,
+    )
     return result.delay
   } catch {
     return 0
@@ -157,13 +161,12 @@ export const useRouteFailover = (active: boolean) => {
       const key = [mode, group.name, current.name].join('\n')
       if (askedRef.current && askedRef.current !== key) reset()
 
-      const url = delayManager.getUrl(group.name)
-      let delay = await probe(current.name, url)
+      let delay = await probe(current.name)
       if (!isUsableDelay(delay)) {
         // One slow answer is not a dead route.
         await wait(CONFIRM_DELAY)
         if (stopped()) return
-        delay = await probe(current.name, url)
+        delay = await probe(current.name)
       }
       if (stopped() || switchingRef.current) return
       delayManager.setDelay(

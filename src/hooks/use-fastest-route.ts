@@ -33,13 +33,13 @@ type NoRoute =
   // No route list, or switching failed.
   | { status: 'unavailable' }
 
-export type FastestRouteResult =
+type FastestRouteResult =
   | { status: 'switched'; from: string; to: string; delay: number }
   | NoRoute
 
 // The route that stopped answering. `cancelled` tells whether the caller has
 // lost interest, for example after disconnecting.
-export type FailedRoute = {
+type FailedRoute = {
   group: string
   route: string
   mode: string
@@ -127,12 +127,12 @@ const useApplyRoute = () => {
 
   return useCallback(
     async (found: FoundRoute): Promise<FastestRouteResult> => {
-      const applied = await selectRoute(
-        found.group,
-        found.option.name,
-        found.groupNow,
-        found.option.selectionPath,
-      )
+      const applied = await selectRoute({
+        groupName: found.group,
+        proxyName: found.option.name,
+        previousProxy: found.groupNow,
+        path: found.option.selectionPath,
+      })
       return applied
         ? {
             status: 'switched',

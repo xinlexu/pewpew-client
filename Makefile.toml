@@ -32,35 +32,9 @@ args = ["exec", "lint-staged"]
 [tasks.lint-staged.windows]
 command = "pnpm.cmd"
 
-[tasks.i18n-format]
-description = "Format i18n keys"
-command = "pnpm"
-args = ["i18n:format"]
-[tasks.i18n-format.windows]
-command = "pnpm.cmd"
-
-[tasks.i18n-types]
-description = "Generate i18n key types"
-command = "pnpm"
-args = ["i18n:types"]
-[tasks.i18n-types.windows]
-command = "pnpm.cmd"
-
-[tasks.git-add]
-description = "Add changed files to git"
-command = "git"
-args = [
-  "add",
-  "src/locales",
-  "crates/clash-verge-i18n/locales",
-  "src/types/generated",
-]
-
-# --- Jobs ---
-
 [tasks.frontend-format]
 description = "Frontend format checks"
-dependencies = ["i18n-format", "i18n-types", "git-add", "lint-staged"]
+dependencies = ["lint-staged"]
 
 # --- Git Hooks ---
 

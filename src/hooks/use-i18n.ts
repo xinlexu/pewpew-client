@@ -1,61 +1,43 @@
-import { useState, useCallback } from 'react'
+import { useCallback, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
-import type { ClientLanguageMode } from '@/services/i18n'
 import {
   changeClientLanguageMode,
   changeLanguage,
-  resolveLanguage,
-  supportedLanguages,
+  type ClientLanguageMode,
+  type Language,
 } from '@/services/i18n'
 
 import { useVerge } from './use-verge'
 
 export const useI18n = () => {
-  const { i18n, t } = useTranslation()
+  const { i18n } = useTranslation()
   const { patchVerge } = useVerge()
   const [isLoading, setIsLoading] = useState(false)
 
   const switchLanguage = useCallback(
-    async (language: string) => {
-      const targetLanguage = resolveLanguage(language)
-
-      if (!supportedLanguages.includes(targetLanguage)) {
-        console.warn(`Unsupported language: ${language}`)
-        return
-      }
-
-      if (i18n.language === targetLanguage) {
-        return
-      }
-
+    async (language: Language) => {
+      if (i18n.language === language) return
       setIsLoading(true)
       try {
-        await changeLanguage(targetLanguage)
-
-        if (patchVerge) {
-          await patchVerge({ language: targetLanguage })
-        }
+        await changeLanguage(language)
+        await patchVerge({ language })
       } catch (error) {
         console.error('Failed to change language:', error)
       } finally {
         setIsLoading(false)
       }
     },
-    [i18n.language, patchVerge],
+    [i18n, patchVerge],
   )
 
   const switchClientLanguageMode = useCallback(
     async (mode: ClientLanguageMode) => {
       setIsLoading(true)
       try {
-        const targetLanguage = await changeClientLanguageMode(mode)
-
-        if (patchVerge) {
-          await patchVerge({ language: targetLanguage })
-        }
-
-        return targetLanguage
+        const language = await changeClientLanguageMode(mode)
+        await patchVerge({ language })
+        return language
       } catch (error) {
         console.error('Failed to change client language:', error)
         throw error
@@ -66,12 +48,5 @@ export const useI18n = () => {
     [patchVerge],
   )
 
-  return {
-    currentLanguage: i18n.language,
-    supportedLanguages,
-    switchLanguage,
-    switchClientLanguageMode,
-    isLoading,
-    t,
-  }
+  return { switchLanguage, switchClientLanguageMode, isLoading }
 }

@@ -28,7 +28,7 @@ export const timedStatus = (
   return ms > slowMs ? 'warn' : 'ok'
 }
 
-export type CheckFacts = {
+type CheckFacts = {
   // The client is set to be connected (system proxy or enhanced mode on).
   connected: boolean
   mode: 'standard' | 'enhanced'
@@ -47,7 +47,7 @@ export type CheckFacts = {
 
 export type CheckAction = 'repair' | 'fastestRoute' | 'smartMode' | null
 
-export type VerdictKey =
+type VerdictKey =
   | 'coreDown'
   | 'disconnected'
   | 'portBusy'

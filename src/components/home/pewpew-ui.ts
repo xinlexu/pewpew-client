@@ -2,8 +2,8 @@ import { alpha, keyframes, type Theme } from '@mui/material'
 import { writeText } from '@tauri-apps/plugin-clipboard-manager'
 
 // PewPew "clear glass" design tokens shared by the home page, cards and dialogs.
-export const PEWPEW_BLUE = '#2457d6'
-export const PEWPEW_BLUE_BRIGHT = '#8db4ff'
+const PEWPEW_BLUE = '#2457d6'
+const PEWPEW_BLUE_BRIGHT = '#8db4ff'
 export const WECHAT_GREEN = '#07c160'
 export const PEWPEW_WECHAT_ID = 'PewPew_VPN'
 

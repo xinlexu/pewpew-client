@@ -6,15 +6,10 @@ import { getBaseConfig } from 'tauri-plugin-mihomo-api'
 
 import { ProxyTunCard } from '@/components/home/proxy-tun-card'
 import { NoticeManager } from '@/components/layout/notice-manager'
-import {
-  ClashConfigContext,
-  ProxiesContext,
-  RefreshersContext,
-  SystemContext,
-} from '@/providers/app-data-context'
+import { AppDataContext, RefreshersContext } from '@/providers/app-data-context'
 import { getSystemProxy } from '@/services/cmds'
 import { changeConnection } from '@/services/connection'
-import { initializeLanguage } from '@/services/i18n'
+import { changeLanguage } from '@/services/i18n'
 import { queryClient } from '@/services/query-client'
 
 // Test-only IPC: never call the native service or modify the host network.
@@ -103,7 +98,7 @@ mockIPC(
 
 Object.assign(window, { connectionTest: { state, calls, changeConnection } })
 queryClient.setDefaultOptions({ queries: { retry: false, staleTime: 0 } })
-await initializeLanguage(params.get('lang') || 'en')
+await changeLanguage(params.get('lang') === 'zh' ? 'zh' : 'en')
 
 const route = {
   name: 'Test route',
@@ -125,10 +120,6 @@ const refresh = () => Promise.resolve()
 const refreshers = {
   refreshProxy: refresh,
   refreshClashConfig: refresh,
-  refreshRules: refresh,
-  refreshSysproxy: refresh,
-  refreshProxyProviders: refresh,
-  refreshRuleProviders: refresh,
   refreshAll: refresh,
 }
 
@@ -148,31 +139,24 @@ function Fixture() {
       })}
     >
       <CssBaseline />
-      <ClashConfigContext
-        value={{ clashConfig, isClashConfigPending: !clashConfig }}
+      <AppDataContext
+        value={{
+          proxies: proxies as never,
+          clashConfig,
+          sysproxy,
+          isCoreDataPending: !clashConfig,
+        }}
       >
-        <SystemContext
-          value={{
-            sysproxy,
-            runningMode: 'Sidecar',
-            systemProxyAddress: '127.0.0.1:7897',
-          }}
-        >
-          <ProxiesContext
-            value={{ proxies, proxyProviders: {}, isProxiesPending: false }}
-          >
-            <RefreshersContext value={refreshers}>
-              <Box sx={{ width: '100%', maxWidth: 488, mx: 'auto', p: 3 }}>
-                <ProxyTunCard
-                  hasRoute={!params.has('noRoute')}
-                  onRepairNetwork={() => changeConnection({ enabled: false })}
-                />
-              </Box>
-              <NoticeManager />
-            </RefreshersContext>
-          </ProxiesContext>
-        </SystemContext>
-      </ClashConfigContext>
+        <RefreshersContext value={refreshers}>
+          <Box sx={{ width: '100%', maxWidth: 488, mx: 'auto', p: 3 }}>
+            <ProxyTunCard
+              hasRoute={!params.has('noRoute')}
+              onRepairNetwork={() => changeConnection({ enabled: false })}
+            />
+          </Box>
+          <NoticeManager />
+        </RefreshersContext>
+      </AppDataContext>
     </ThemeProvider>
   )
 }

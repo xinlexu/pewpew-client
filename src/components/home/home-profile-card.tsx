@@ -51,10 +51,7 @@ import {
   refreshConnectionState,
   useConnectionState,
 } from '@/hooks/use-connection-state'
-import {
-  useAppRefreshers,
-  useClashConfigData,
-} from '@/providers/app-data-context'
+import { useAppData, useAppRefreshers } from '@/providers/app-data-context'
 import {
   calcuProxies,
   createProfile,
@@ -129,7 +126,7 @@ export const HomeProfileCard = ({
 }: HomeProfileCardProps) => {
   const { i18n, t } = useTranslation()
   const { refreshAll } = useAppRefreshers()
-  const { clashConfig } = useClashConfigData()
+  const { clashConfig } = useAppData()
   const {
     enabled: networkEnabled,
     configured: networkConfigEnabled,

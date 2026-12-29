@@ -1,65 +1,42 @@
 import './assets/styles/index.scss'
 
-import { ResizeObserver } from '@juggle/resize-observer'
 import { QueryClientProvider } from '@tanstack/react-query'
-import { ComposeContextProvider } from 'foxact/compose-context-provider'
 import React from 'react'
 import { createRoot } from 'react-dom/client'
-import { RouterProvider } from 'react-router'
 import { MihomoWebSocket } from 'tauri-plugin-mihomo-api'
 
-import { BaseErrorBoundary } from './components/base'
-import { router } from './pages/_routers'
+import { BaseErrorBoundary } from './components/base/base-error-boundary'
+import Layout from './pages/_layout'
 import { AppDataProvider } from './providers/app-data-provider'
-import { WindowProvider } from './providers/window'
-import { FALLBACK_LANGUAGE, initializeLanguage } from './services/i18n'
 import {
   preloadAppData,
   resolveThemeMode,
   getPreloadConfig,
 } from './services/preload'
 import { queryClient } from './services/query-client'
-import {
-  LoadingCacheProvider,
-  ThemeModeProvider,
-  UpdateStateProvider,
-} from './services/states'
+import { ThemeModeProvider } from './services/states'
 import { disableWebViewShortcuts } from './utils/disable-webview-shortcuts'
 
-if (!window.ResizeObserver) {
-  window.ResizeObserver = ResizeObserver
-}
-
-const mainElementId = 'root'
-const container = document.getElementById(mainElementId)
+const container = document.getElementById('root')
 
 if (!container) {
-  throw new Error(`No container '${mainElementId}' found to render application`)
+  throw new Error("No container 'root' found to render application")
 }
 
 disableWebViewShortcuts()
 
 const initializeApp = (initialThemeMode: 'light' | 'dark') => {
-  const contexts = [
-    <ThemeModeProvider key="theme" initialState={initialThemeMode} />,
-    <LoadingCacheProvider key="loading" />,
-    <UpdateStateProvider key="update" />,
-  ]
-
-  const root = createRoot(container)
-  root.render(
+  createRoot(container).render(
     <React.StrictMode>
-      <ComposeContextProvider contexts={contexts}>
+      <ThemeModeProvider initialState={initialThemeMode}>
         <BaseErrorBoundary>
           <QueryClientProvider client={queryClient}>
-            <WindowProvider>
-              <AppDataProvider>
-                <RouterProvider router={router} />
-              </AppDataProvider>
-            </WindowProvider>
+            <AppDataProvider>
+              <Layout />
+            </AppDataProvider>
           </QueryClientProvider>
         </BaseErrorBoundary>
-      </ComposeContextProvider>
+      </ThemeModeProvider>
     </React.StrictMode>,
   )
 }
@@ -70,20 +47,8 @@ const bootstrap = async () => {
 }
 
 bootstrap().catch((error) => {
-  console.error(
-    '[main.tsx] App bootstrap failed, falling back to default language:',
-    error,
-  )
-  initializeLanguage(FALLBACK_LANGUAGE)
-    .catch((fallbackError) => {
-      console.error(
-        '[main.tsx] Fallback language initialization failed:',
-        fallbackError,
-      )
-    })
-    .finally(() => {
-      initializeApp(resolveThemeMode(getPreloadConfig()))
-    })
+  console.error('[main.tsx] App bootstrap failed:', error)
+  initializeApp(resolveThemeMode(getPreloadConfig()))
 })
 
 // Error handling

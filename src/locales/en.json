@@ -1,0 +1,404 @@
+{
+  "home": {
+    "pewpew": {
+      "header": {
+        "title": "PewPew Cloud Client",
+        "subtitle": "Choose a route, then connect",
+        "subtitleConnected": "Keeps running in the tray after you close the window",
+        "wechat": "WeChat PewPew_VPN",
+        "about": "About",
+        "preferences": "Preferences",
+        "addWechat": "Add support on WeChat",
+        "feedback": "Feedback",
+        "feedbackHint": "Report a problem"
+      },
+      "account": {
+        "title": "Account",
+        "remainingTraffic": "Data left",
+        "nextReset": "Next reset",
+        "expire": "Expires",
+        "unavailable": "Not available",
+        "lifetime": "Lifetime",
+        "planExpiredShort": "Plan expired. Please renew.",
+        "planExpiredContinue": "Plan expired. Please renew to continue.",
+        "dataExhaustedShort": "Data used up. Please renew.",
+        "dataExhaustedContinue": "Data used up. Please renew to continue.",
+        "expiringSoon": "Your plan expires soon. Please renew.",
+        "lowData": "Data is running low.",
+        "renew": "Renew",
+        "daysLeft": "Days left: {{count}}",
+        "usedOfTotal": "{{used}} of {{total}} used",
+        "usage": "Data usage",
+        "contactSupport": "Add support on WeChat to renew",
+        "renewHint": "After renewing, click Update Routes below to refresh your plan."
+      },
+      "compatibility": {
+        "mode": "Connection method",
+        "standard": "Standard",
+        "enhanced": "Enhanced",
+        "switching": "Switching...",
+        "incomplete": "Enhanced connection not ready",
+        "permissionTitle": "Allow enhanced connectivity?",
+        "permissionBody": "Allow PewPew Cloud Client to install or use its background service and route application traffic? Your system may request administrator permission. Switching may briefly interrupt connections.",
+        "allow": "Allow",
+        "changeFailed": "Switching did not complete. Check system permission or try again.",
+        "serviceConflict": "Another client's background service was detected. Enhanced mode was not enabled. Contact support.",
+        "rollbackFailed": "The connection could not be fully restored. Use Repair Network or contact support.",
+        "udpUnsupported": "UDP is disabled on this route. Voice may not connect. Try another route.",
+        "check": "Check Connection",
+        "checking": "Checking",
+        "checkFailed": "Unable to read connection status. Try again.",
+        "core": "Connection core",
+        "systemProxy": "System proxy",
+        "service": "PewPew Background Service",
+        "active": "Enabled",
+        "inactive": "Disabled",
+        "udp": "Route UDP capability",
+        "supported": "Declared support",
+        "unsupported": "Disabled",
+        "unknown": "Unknown",
+        "port": "Local proxy port",
+        "portListening": "{{port}} OK",
+        "portBusy": "{{port}} is used by another program",
+        "otherApps": "Other proxy apps",
+        "noOtherApps": "None found",
+        "standardHint": "Works for browsers and most apps. If games or Discord voice fail, use Enhanced.",
+        "enhancedHint": "For games, Discord voice and apps that ignore the system proxy. Needs permission the first time.",
+        "serviceUnavailable": "The background service isn't ready. Enhanced mode needs system permission. Please try again.",
+        "permissionDenied": "Enhanced mode needs your permission. Try again and choose Yes in the Windows prompt.",
+        "serviceInstallFailed": "The background service couldn't be installed. Restart the client and try again. If this continues, copy diagnostics for support.",
+        "switchToEnhanced": "Switch to Enhanced",
+        "summaryCoreDown": "The connection core isn't running. Use Repair Network or restart the client.",
+        "summaryEnhancedActive": "Enhanced routing is enabled. Test your game or voice connection to confirm.",
+        "summaryEnhancedMissing": "The system proxy is on, but enhanced routing isn't active. Reconnect or use Repair Network.",
+        "summaryStandardActive": "Standard connection is active. If games or voice don't connect, switch to Enhanced.",
+        "summaryDisconnected": "Not connected"
+      },
+      "connectionStatus": {
+        "title": "Connection Status",
+        "disconnected": "Disconnected",
+        "connected": "Connected",
+        "connecting": "Connecting...",
+        "disconnecting": "Disconnecting...",
+        "failed": "Connection failed",
+        "connect": "Connect",
+        "disconnect": "Disconnect",
+        "reconnect": "Reconnect",
+        "connectFailed": "Connection failed. Retry or repair the network.",
+        "disconnectFailed": "Disconnect failed. Please try again.",
+        "repairNetwork": "Repair Network",
+        "repairSuccess": "Network restored. Please reconnect.",
+        "repairFailed": "Repair failed. Please contact support.",
+        "loading": "Loading routes…",
+        "updatingRoutes": "Updating routes…",
+        "coreUnavailable": "The connection core isn't running. Use Repair Network or restart the client.",
+        "verificationFailed": "The connection settings didn't take effect. Try again or use Repair Network."
+      },
+      "connection": {
+        "route": "Route",
+        "mode": "Mode",
+        "selectRoute": "Select a route",
+        "importFirst": "No available route. Import routes first.",
+        "noAvailableRoutes": "No available routes. Update routes or contact support.",
+        "smartMode": "Smart Mode",
+        "smartModeDescription": "Splits traffic using your subscription's rules (recommended)",
+        "globalMode": "Global Mode",
+        "globalModeDescription": "Sends all traffic through the selected route, so sites in China may load slower",
+        "routeChangeFailed": "Route change failed. Please try again or contact support.",
+        "directMode": "Direct Mode",
+        "directModeHint": "Direct mode is on (possibly set from the tray), so traffic skips the route. Pick a mode above to switch back.",
+        "modeChangeFailed": "Couldn't switch mode. Please try again.",
+        "directModeActive": "Direct mode: traffic skips the route",
+        "directModeBeforeConnect": "Direct mode is on. Connecting will switch to Smart Mode."
+      },
+      "delay": {
+        "testing": "Testing",
+        "unavailable": "Unavailable",
+        "unit": "ms",
+        "refresh": "Test route latency"
+      },
+      "subscription": {
+        "title": "Route Subscription",
+        "subscriptionLink": "Subscription Link",
+        "localFile": "Local Config File",
+        "placeholder": "Paste subscription link",
+        "import": "Import Routes",
+        "pasteAndImport": "Paste and import",
+        "nothingToPaste": "No subscription link on the clipboard. Copy the link in WeChat, then try again.",
+        "update": "Update Routes",
+        "importYaml": "Import YAML File",
+        "yamlSupport": "Supports .yaml / .yml config files",
+        "dropYaml": "Drop a YAML file here to import",
+        "yamlImporting": "Importing YAML file...",
+        "yamlSuccess": "YAML file imported. Select a route and connect.",
+        "yamlFailed": "YAML import failed. Check the file format.",
+        "yamlNoRoutes": "No available routes found in the file.",
+        "yamlOnly": "Only .yaml / .yml files are supported",
+        "yamlSwitched": "Switched to local YAML config",
+        "yamlTemporarilyStopped": "Temporarily disconnected before importing the file.",
+        "lastUpdated": "Last updated",
+        "pasteFirst": "Please paste a subscription link first",
+        "notImported": "No routes imported yet",
+        "imported": "Route subscription imported",
+        "invalidUrl": "The subscription link must start with http:// or https://",
+        "importing": "Importing routes...",
+        "updating": "Updating routes...",
+        "importSuccess": "Routes imported. Click “Connect” to start.",
+        "updateSuccess": "Routes updated. Click “Connect” to start.",
+        "importFailed": "Import failed. Check the subscription link or contact support.",
+        "updateFailed": "Update failed. Check the subscription link or contact support.",
+        "temporarilyStopped": "Temporarily disconnected. Updating routes.",
+        "autoUpdateFailed": "Auto update failed. You can update manually.",
+        "changeLink": "Change subscription"
+      },
+      "onboarding": {
+        "title": "Import routes to get started",
+        "stepPaste": "Paste your subscription link",
+        "stepImport": "Import routes",
+        "stepConnect": "Select a route and connect",
+        "description": "Paste your PewPew Cloud subscription link, or import a YAML config file."
+      },
+      "diagnostics": {
+        "copy": "Copy Diagnostics",
+        "copySuccess": "Diagnostics copied. Send it to support.",
+        "copyFailed": "Copy failed. Please try again."
+      },
+      "preferences": {
+        "title": "Preferences",
+        "appearance": "Appearance",
+        "followSystem": "Follow system",
+        "light": "Light",
+        "dark": "Dark",
+        "language": "Language",
+        "startup": "Startup",
+        "autoLaunch": "Start the client at login",
+        "silentStart": "Start minimized to tray",
+        "autoUpdateRoutesOnStartup": "Update routes on startup",
+        "saveFailed": "Failed to save settings. Please try again.",
+        "connection": "Connection",
+        "autoCloseConnections": "Close old connections when switching routes",
+        "autoCloseConnectionsHint": "Open connections move to the new route right away after you change routes or modes.",
+        "restoreHint": "If you quit while connected, the connection is restored the next time the client starts.",
+        "routeAlert": "Tell me when a route stops working",
+        "routeAlertHint": "Checks every 30 seconds and asks after two failures. The route only changes if you agree."
+      },
+      "about": {
+        "title": "About / Open Source Licenses",
+        "clientName": "PewPew Cloud Client",
+        "description": "PewPew Cloud Client is built on Clash Verge Rev, mihomo / Clash.Meta, and Tauri.",
+        "license": "This client follows the GPL-3.0 open source license.",
+        "licenseTitle": "Open Source License",
+        "credits": "Credits",
+        "support": "WeChat: PewPew_VPN",
+        "close": "Close",
+        "version": "Version {{version}}"
+      },
+      "route": {
+        "autoSelected": "No valid route was selected, so {{name}} was chosen.",
+        "noneSelected": "No route selected yet. One will be chosen when you connect.",
+        "invalidWhileConnected": "No valid route is selected. Pick a route from the list.",
+        "switchedToSmart": "Direct mode skips the routes, so Smart Mode was turned on.",
+        "sortByDelay": "Sort by latency",
+        "sortByOrder": "Subscription order",
+        "otherRegion": "Other",
+        "search": "Search routes, for example Japan",
+        "noMatch": "No matching routes",
+        "removed": "“{{name}}” is no longer in your subscription.",
+        "removedNow": "“{{name}}” is used for now. You can pick another route.",
+        "automatic": "Your subscription picks this route and may change it.",
+        "keep": "Keep this one"
+      },
+      "support": {
+        "wechatTitle": "Add Support on WeChat",
+        "feedbackTitle": "Report a Problem",
+        "scanHint": "Scan with WeChat to add our support account",
+        "wechatId": "WeChat ID {{id}}",
+        "copyId": "Copy ID",
+        "copied": "Copied",
+        "copying": "Copying diagnostics…",
+        "diagnosticsCopied": "Diagnostics copied to the clipboard",
+        "diagnosticsFailed": "Diagnostics weren't copied",
+        "copyAgain": "Copy again",
+        "stepScan": "Scan the code with WeChat to add support",
+        "stepDescribe": "Describe the problem, then paste the diagnostics (Ctrl+V)"
+      },
+      "conflict": {
+        "title": "Possible Conflict Found",
+        "apps": "Other proxy software is running: {{apps}}. We recommend quitting it from the system tray or menu bar before connecting to PewPew to avoid system proxy or enhanced-mode conflicts. You can still choose to connect without closing it.",
+        "port": "Local proxy port {{port}} is used by another program. PewPew will switch to a free port and connect.",
+        "continue": "Connect Anyway",
+        "switchAndConnect": "Switch Port and Connect",
+        "portSwitched": "Port {{from}} was taken, so PewPew now uses {{to}}",
+        "portSwitchFailed": "No free port found. Quit other proxy apps and try again."
+      },
+      "update": {
+        "check": "Check for Updates",
+        "checking": "Checking for updates…",
+        "latest": "You're up to date",
+        "failed": "Couldn't check for updates. Try again later.",
+        "available": "Version {{version}} is available",
+        "view": "View",
+        "badge": "Update available",
+        "title": "Update to {{version}}",
+        "current": "Current version {{version}}",
+        "notes": "What's New",
+        "noNotes": "This update includes fixes and improvements.",
+        "hint": "Updating disconnects briefly. When it finishes, the client restarts and restores your connection.",
+        "later": "Later",
+        "install": "Update Now",
+        "retry": "Retry",
+        "downloading": "Downloading {{percent}}%",
+        "downloadingUnknown": "Downloading…",
+        "installing": "Installing. The client will restart…",
+        "downloadFailed": "Download failed. Check your network and try again.",
+        "installFailed": "The installer didn't start. The client will restart to restore your connection.",
+        "cleanupFailed": "Couldn't safely stop the connection. Installation was cancelled. The client will restart to restore your connection.",
+        "restartFailed": "Automatic restart failed. Quit from the tray, then reopen the client.",
+        "restart": "Restart Client",
+        "portable": "Portable builds can't update themselves. Download the new version and replace this one."
+      },
+      "speedTest": {
+        "button": "Speed Test",
+        "title": "Route Speed Test",
+        "download": "download",
+        "connecting": "Connecting to the test server…",
+        "testing": "Testing…",
+        "again": "Test Again",
+        "stop": "Stop",
+        "failed": "The test failed. Make sure you're connected and try again.",
+        "direct": "This test did not use your route: the routing rules sent the test server direct, so it measured your local line. To measure the route, switch to Global mode for the test, then switch back to Smart mode.",
+        "latency": "Latency {{delay}}",
+        "dataUsed": "Used about {{size}} of data",
+        "hint": "The test runs through your current route and downloads from a Cloudflare test server for up to 8 seconds. It uses data from your plan."
+      },
+      "check": {
+        "subtitle": "Checks each step from this computer to websites. Takes about 10 seconds and changes no settings.",
+        "testing": "Testing…",
+        "unreachable": "Unreachable",
+        "slow": "Slow {{delay}}",
+        "running": "Running",
+        "notRunning": "Not running",
+        "notConnected": "Not connected",
+        "notActive": "Not active",
+        "domestic": "Sites in China",
+        "foreign": "International sites",
+        "exit": "Exit location",
+        "exitUnknown": "Unavailable",
+        "networkSkipped": "Connect first to check the route and website access.",
+        "enhancedTip": "Games or voice chat not connecting?",
+        "copyReport": "Copy report",
+        "again": "Check again",
+        "switched": "Switched to {{name}} ({{delay}} ms)",
+        "section": {
+          "local": "This computer",
+          "route": "Route",
+          "sites": "Website access"
+        },
+        "action": {
+          "repair": "Restore network",
+          "fastestRoute": "Use fastest route",
+          "smartMode": "Back to Smart mode"
+        },
+        "verdict": {
+          "coreDown": "The connection core is not running. Click Restore network, or restart the client.",
+          "disconnected": "Not connected yet. If everything above looks fine, press the main button to connect.",
+          "portBusy": "Another program is using the local proxy port. Disconnect and connect again; PewPew will pick a free port.",
+          "enhancedMissing": "Enhanced mode is not active, so apps are not routed through PewPew.",
+          "systemProxyOff": "The system proxy was turned off, probably by another program.",
+          "directMode": "Direct mode is on, so traffic does not use the route.",
+          "routeDown": "The current route {{route}} does not answer.",
+          "foreignDown": "The route answers, but international sites do not open. Try another route.",
+          "foreignDownApps": "International sites do not open. {{apps}} is also running and may be taking over the network; quit it first.",
+          "domesticSlowGlobal": "In Global mode, sites in China also go through the route, so they are slow.",
+          "domesticSlowApps": "Sites in China are slow. {{apps}} is also running and may be taking over the network; quit it first.",
+          "domesticSlow": "Sites in China open slowly through PewPew ({{ms}} ms). Copy the report and send it to support.",
+          "domesticDown": "Sites in China do not open through PewPew. Copy the report and send it to support.",
+          "otherApps": "Everything works, but {{apps}} is also running and the two may compete for the network.",
+          "foreignSlow": "Working, but international sites are slow ({{ms}} ms). Try another route.",
+          "okGlobal": "Everything works. Global mode also routes sites in China; Smart mode is faster for everyday use.",
+          "ok": "Everything works: sites in China {{domestic}} ms, international sites {{foreign}} ms.",
+          "okPartial": "Everything works."
+        }
+      },
+      "failover": {
+        "title": "Route {{name}} is not responding",
+        "suggest": "Switch to {{name}}? Latency {{delay}} ms.",
+        "suggestOther": "No route in the same region works. Switch to {{name}}? Latency {{delay}} ms.",
+        "accept": "Switch",
+        "switching": "Switching…",
+        "dismiss": "Not now",
+        "systemBody": "Open PewPew Cloud to switch to a working route.",
+        "allDown": "No route answers. This computer's network may be down."
+      }
+    }
+  },
+  "profiles": {
+    "page": {
+      "importForm": {
+        "actions": {
+          "paste": "Paste"
+        }
+      }
+    }
+  },
+  "settings": {
+    "feedback": {
+      "notifications": {
+        "clash": {
+          "changeSuccess": "Core changed successfully",
+          "changeFailed": "Failed to change core"
+        },
+        "updater": {
+          "withClashProxySuccess": "Update with core proxy successfully",
+          "withClashProxyFailed": "Update failed even with core proxy"
+        }
+      }
+    }
+  },
+  "shared": {
+    "actions": {
+      "cancel": "Cancel",
+      "close": "Close",
+      "clear": "Clear"
+    },
+    "feedback": {
+      "notices": {
+        "raw": "{{message}}",
+        "prefixedRaw": "{{prefix}} {{message}}"
+      },
+      "notifications": {
+        "importSubscriptionSuccess": "Import subscription successful",
+        "common": {
+          "copySuccess": "Copy Success"
+        }
+      },
+      "validation": {
+        "config": {
+          "failed": "Subscription configuration validation failed. Please check the subscription configuration file; modifications have been rolled back.",
+          "bootFailed": "Boot subscription configuration validation failed. Started with the default configuration; please check the subscription configuration file.",
+          "coreChangeFailed": "Configuration validation failed when switching the kernel. Started with the default configuration; please check the subscription configuration file.",
+          "processTerminated": "The validation process has been terminated."
+        },
+        "script": {
+          "syntaxError": "Script syntax error, changes reverted",
+          "missingMain": "Script error, changes reverted",
+          "fileNotFound": "File missing, changes reverted",
+          "fileError": "Script file error, changes reverted"
+        },
+        "yaml": {
+          "syntaxError": "YAML syntax error, changes reverted",
+          "readError": "YAML read error, changes reverted",
+          "mappingError": "YAML mapping error, changes reverted",
+          "keyError": "YAML key error, changes reverted",
+          "generalError": "YAML error, changes reverted"
+        },
+        "merge": {
+          "syntaxError": "Merge file syntax error, changes reverted",
+          "mappingError": "Merge file mapping error, changes reverted",
+          "keyError": "Merge file key error, changes reverted",
+          "generalError": "Merge file error, changes reverted"
+        }
+      }
+    }
+  }
+}

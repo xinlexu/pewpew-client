@@ -496,6 +496,45 @@ await check(
 )
 
 await check(
+  'backend errors are translated and keep their detail',
+  async ({ page, open, toasts }) => {
+    await open()
+    const emit = (payload) =>
+      page.evaluate(
+        (value) =>
+          window.__TAURI_INTERNALS__.invoke('plugin:event|emit', {
+            event: 'verge://notice-message',
+            payload: value,
+          }),
+        payload,
+      )
+    await emit(['config_validate::yaml_syntax_error', 'line 3'])
+    await emit(['update_failed', 'raw detail'])
+    await emit(['no_such_event', 'ignored'])
+    await page.getByText('raw detail').waitFor()
+    assert.deepEqual(
+      (await toasts()).map((text) => text.trim()),
+      ['YAML 语法错误，变更已撤销 line 3', 'raw detail'],
+    )
+  },
+)
+
+await check(
+  'only undecorated windows get PewPew window buttons',
+  async ({ page, open }) => {
+    await open()
+    assert.equal(await page.locator('.the_titlebar').count(), 0)
+    await open('undecorated')
+    const buttons = page.locator('.the_titlebar button')
+    assert.equal(await buttons.count(), 3)
+    await buttons.last().click()
+    await page.waitForFunction(() =>
+      window.homeTest.calls.some((c) => c.command === 'plugin:window|close'),
+    )
+  },
+)
+
+await check(
   'duplicate notices merge and stay bottom-right',
   async ({ page, open, toasts }) => {
     await open('scenario=empty')

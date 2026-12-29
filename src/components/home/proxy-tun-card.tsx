@@ -40,10 +40,7 @@ import {
   type PowerButtonTone,
 } from '@/components/home/power-button'
 import { useConnectionState } from '@/hooks/use-connection-state'
-import {
-  useClashConfigData,
-  useProxiesData,
-} from '@/providers/app-data-context'
+import { useAppData } from '@/providers/app-data-context'
 import { showNotice } from '@/services/notice-service'
 import type { ConnectionMode } from '@/utils/connection-state'
 import { resolvePewPewProxyGroup } from '@/utils/pewpew-client'
@@ -164,8 +161,7 @@ export const ProxyTunCard: FC<ProxyTunCardProps> = ({
     busy: changing,
     change,
   } = useConnectionState()
-  const { proxies } = useProxiesData()
-  const { clashConfig } = useClashConfigData()
+  const { proxies, clashConfig } = useAppData()
   const selected = resolvePewPewProxyGroup(proxies, clashConfig?.mode)
   const udp = proxies?.records?.[selected.currentName]?.udp as
     | boolean

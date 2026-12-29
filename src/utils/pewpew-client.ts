@@ -13,7 +13,7 @@ type ProfileExtra = {
   expire?: number
 }
 
-export type PewPewProfileLike = {
+type PewPewProfileLike = {
   extra?: ProfileExtra
 }
 
@@ -23,7 +23,7 @@ export type PewPewSubscriptionStatus = {
   expire: string
 }
 
-export type PewPewAccountState =
+type PewPewAccountState =
   | 'unknown'
   | 'normal'
   | 'lifetime'
@@ -48,7 +48,7 @@ export type PewPewProxyOption = {
   selectionPath?: PewPewRouteSelection[]
 }
 
-export type PewPewProxyGroupResult = {
+type PewPewProxyGroupResult = {
   group: IProxyGroupItem | null
   options: PewPewProxyOption[]
   filteredInfoCount: number
@@ -226,7 +226,7 @@ const asRecord = (value: unknown): Record<string, unknown> | null =>
 const asArray = (value: unknown): unknown[] =>
   Array.isArray(value) ? value : []
 
-export const isInformationalNode = (name?: string | null) => {
+const isInformationalNode = (name?: string | null) => {
   const value = (name || '').trim()
   if (!value) return false
 
@@ -240,9 +240,7 @@ export const isInformationalNode = (name?: string | null) => {
   )
 }
 
-export const isPewPewSubscriptionInfoName = isInformationalNode
-
-export const isRealRoute = (
+const isRealRoute = (
   name?: string | null,
   record?: Partial<IProxyItem> | null,
 ) => {
@@ -256,9 +254,7 @@ export const isRealRoute = (
   return true
 }
 
-export const isPewPewDisplayableProxy = isRealRoute
-
-export const filterDisplayRoutes = (
+const filterDisplayRoutes = (
   names: Array<string | undefined | null>,
   records: Record<string, IProxyItem> = {},
 ) => {
@@ -473,7 +469,7 @@ const cleanStatusValue = (value?: string) =>
     .replace(/\s*[|｜].*$/, '')
     .trim() || undefined
 
-export const parseSubscriptionMetaFromText = (
+const parseSubscriptionMetaFromText = (
   text: string,
   current: Partial<PewPewSubscriptionStatus> = {},
 ) => {
@@ -569,21 +565,6 @@ const collectConfigTextCandidates = (config: unknown) => {
   return candidates
 }
 
-export const extractSubscriptionMetaFromConfig = (
-  config: unknown,
-): PewPewSubscriptionStatus => {
-  const status: Partial<PewPewSubscriptionStatus> = {}
-  collectConfigTextCandidates(config).forEach((text) =>
-    parseSubscriptionMetaFromText(text, status),
-  )
-
-  return {
-    remainingTraffic: status.remainingTraffic || PEWPEW_UNKNOWN_STATUS,
-    nextReset: status.nextReset || PEWPEW_UNKNOWN_STATUS,
-    expire: status.expire || PEWPEW_UNKNOWN_STATUS,
-  }
-}
-
 export const countDisplayRoutesFromConfig = (config: unknown) => {
   const root = asRecord(config)
   if (!root) return { routeCount: 0, infoCount: 0 }
@@ -616,7 +597,7 @@ export const countDisplayRoutesFromConfig = (config: unknown) => {
   }
 }
 
-export const parseTrafficText = (value?: string | null) => {
+const parseTrafficText = (value?: string | null) => {
   if (!value || value === PEWPEW_UNKNOWN_STATUS) return null
 
   const match = value

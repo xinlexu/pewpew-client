@@ -1,12 +1,9 @@
 import {
   NetworkCheckRounded,
   SearchRounded,
-  SignalWifi0Bar as SignalNone,
-  SignalWifi4Bar as SignalStrong,
   SortRounded,
 } from '@mui/icons-material'
 import {
-  Box,
   Button,
   Chip,
   CircularProgress,
@@ -35,7 +32,6 @@ import {
 } from 'react'
 import { useTranslation } from 'react-i18next'
 
-import { EnhancedCard } from '@/components/home/enhanced-card'
 import {
   glassFieldSx,
   glassMenuPaperSx,
@@ -45,12 +41,7 @@ import {
 } from '@/components/home/pewpew-ui'
 import { useProfiles } from '@/hooks/use-profiles'
 import { useProxySelection } from '@/hooks/use-proxy-selection'
-import {
-  useAppRefreshers,
-  useClashConfigData,
-  useCoreDataStatus,
-  useProxiesData,
-} from '@/providers/app-data-context'
+import { useAppData, useAppRefreshers } from '@/providers/app-data-context'
 import delayManager from '@/services/delay'
 import { showNotice } from '@/services/notice-service'
 import {
@@ -68,7 +59,6 @@ import {
 } from '@/utils/route-health'
 
 interface CurrentProxyCardProps {
-  embedded?: boolean
   disabled?: boolean
   // Profiles or route data are still loading; show a placeholder.
   loading?: boolean
@@ -124,7 +114,7 @@ const formatLineDelay = (
   }
   if (delay > 0) {
     return {
-      label: `${delayManager.formatDelay(delay)} ${t('home.pewpew.delay.unit')}`,
+      label: `${delay} ${t('home.pewpew.delay.unit')}`,
       color: delay < 400 ? ('success' as const) : ('warning' as const),
     }
   }
@@ -132,7 +122,6 @@ const formatLineDelay = (
 }
 
 export const CurrentProxyCard = ({
-  embedded = false,
   disabled = false,
   loading = false,
   routeBlocked = false,
@@ -141,10 +130,8 @@ export const CurrentProxyCard = ({
 }: CurrentProxyCardProps) => {
   const theme = useTheme()
   const { t, i18n } = useTranslation()
-  const { proxies } = useProxiesData()
-  const { clashConfig } = useClashConfigData()
+  const { proxies, clashConfig, isCoreDataPending } = useAppData()
   const { refreshProxy } = useAppRefreshers()
-  const { isCoreDataPending } = useCoreDataStatus()
   const { current: currentProfile } = useProfiles()
   const lastDelayCheckAtRef = useRef<Record<string, number>>({})
   const [, forceDelayRender] = useReducer((value: number) => value + 1, 0)
@@ -232,14 +219,13 @@ export const CurrentProxyCard = ({
 
     const option = options.find((item) => item.name === nextLine)
     if (!option?.selectionPath?.length) return
-    changeProxy(
+    void changeProxy({
       groupName,
-      nextLine,
+      proxyName: nextLine,
       // Pinning the current route keeps its connections open.
-      nextLine === selectedValue ? undefined : selectedValue,
-      false,
-      option.selectionPath,
-    )
+      previousProxy: nextLine === selectedValue ? undefined : selectedValue,
+      path: option.selectionPath,
+    })
   }
 
   const handleLineChange = (event: SelectChangeEvent<string>) => {
@@ -351,7 +337,7 @@ export const CurrentProxyCard = ({
     ? formatLineDelay(currentLine, groupName, t)
     : null
 
-  const content = (
+  return (
     <Stack spacing={0.75} sx={{ minWidth: 0 }}>
       <Stack
         direction="row"
@@ -637,23 +623,5 @@ export const CurrentProxyCard = ({
         </FormControl>
       )}
     </Stack>
-  )
-
-  if (embedded) {
-    return content
-  }
-
-  return (
-    <EnhancedCard
-      title={t('home.pewpew.connection.route')}
-      icon={
-        <Box sx={{ color: currentLine ? 'success.main' : 'text.disabled' }}>
-          {currentLine ? <SignalStrong /> : <SignalNone color="disabled" />}
-        </Box>
-      }
-      iconColor={currentLine ? 'success' : 'info'}
-    >
-      {content}
-    </EnhancedCard>
   )
 }

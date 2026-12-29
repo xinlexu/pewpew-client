@@ -1,5 +1,4 @@
 @use './layout.scss';
-@use './page.scss';
 @use './font.scss';
 
 body {
@@ -45,19 +44,6 @@ body {
 
 body {
   overflow: hidden;
-}
-
-// @media (prefers-color-scheme: dark) {
-//   :root {
-//     background-color: rgba(18, 18, 18, 1);
-//   }
-// }
-
-.user-none {
-  user-select: none;
-  -webkit-user-select: none;
-  -moz-user-select: none;
-  -ms-user-select: none;
 }
 
 // Ring colors of the PewPew connect button; registering them lets the ring

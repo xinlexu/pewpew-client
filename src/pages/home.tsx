@@ -70,12 +70,7 @@ import {
 } from '@/hooks/use-route-failover'
 import { useRouteGuard, useRoutesBusy } from '@/hooks/use-route-guard'
 import { useVerge } from '@/hooks/use-verge'
-import {
-  useAppRefreshers,
-  useClashConfigData,
-  useCoreDataStatus,
-  useProxiesData,
-} from '@/providers/app-data-context'
+import { useAppData, useAppRefreshers } from '@/providers/app-data-context'
 import {
   detectProxyConflicts,
   enhanceProfiles,
@@ -185,10 +180,8 @@ const HomePage = () => {
     mutateProfiles,
     error: profilesError,
   } = useProfiles()
-  const { proxies } = useProxiesData()
+  const { proxies, clashConfig, isCoreDataPending } = useAppData()
   const { refreshAll, refreshClashConfig } = useAppRefreshers()
-  const { clashConfig } = useClashConfigData()
-  const { isCoreDataPending } = useCoreDataStatus()
   const { verge } = useVerge()
   const {
     enabled: connectionEnabled,
@@ -275,7 +268,7 @@ const HomePage = () => {
         ? cachedDelay.delay
         : delayManager.getDelayFix(currentLine.record, group.name)
     return delay > 0 && delay < 10000
-      ? `${delayManager.formatDelay(delay)} ${t('home.pewpew.delay.unit')}`
+      ? `${delay} ${t('home.pewpew.delay.unit')}`
       : ''
   })()
 
@@ -803,7 +796,6 @@ const HomePage = () => {
                 })}
               >
                 <CurrentProxyCard
-                  embedded
                   loading={stage === 'loading'}
                   disabled={lineSyncing || controlsBusy}
                   routeBlocked={accountEvaluation.blocked}

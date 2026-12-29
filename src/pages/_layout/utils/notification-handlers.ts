@@ -1,96 +1,131 @@
+import i18n from 'i18next'
+
 import { showNotice } from '@/services/notice-service'
+import type { TranslationKey } from '@/types/translation-key'
 
-type NavigateFunction = (path: string, options?: any) => void
-type TranslateFunction = (key: string) => string
+type NoticeType = 'success' | 'error'
 
-export const handleNoticeMessage = (
-  status: string,
-  msg: string,
-  t: TranslateFunction,
-  navigate: NavigateFunction,
-) => {
-  const handlers: Record<string, () => void> = {
-    'import_sub_url::ok': () => {
-      // 空 msg 传入，我们不希望导致 后端-前端-后端 死循环，这里只做提醒。
-      // 未来细分事件通知时，可以考虑传入订阅 ID 或其他标识符
-      // navigate("/profile", { state: { current: msg } });
-      navigate('/profile')
-      showNotice.success(
-        'shared.feedback.notifications.importSubscriptionSuccess',
-      )
-    },
-    'import_sub_url::error': () => {
-      navigate('/profile')
-      showNotice.error(msg)
-    },
-    'set_config::error': () => showNotice.error(msg),
-    update_with_clash_proxy: () =>
-      showNotice.success(
-        'settings.feedback.notifications.updater.withClashProxySuccess',
-        msg,
-      ),
-    update_failed_even_with_clash: () =>
-      showNotice.error(
-        'settings.feedback.notifications.updater.withClashProxyFailed',
-        msg,
-      ),
-    'reactivate_profiles::error': () => showNotice.error(msg),
-    update_failed: () => showNotice.error(msg),
-    'config_validate::boot_error': () =>
-      showNotice.error('shared.feedback.validation.config.bootFailed', msg),
-    'config_validate::core_change': () =>
-      showNotice.error(
-        'shared.feedback.validation.config.coreChangeFailed',
-        msg,
-      ),
-    'config_validate::error': () =>
-      showNotice.error('shared.feedback.validation.config.failed', msg),
-    'config_validate::process_terminated': () =>
-      showNotice.error('shared.feedback.validation.config.processTerminated'),
-    'config_validate::stdout_error': () =>
-      showNotice.error('shared.feedback.validation.config.failed', msg),
-    'config_validate::script_error': () =>
-      showNotice.error('shared.feedback.validation.script.fileError', msg),
-    'config_validate::script_syntax_error': () =>
-      showNotice.error('shared.feedback.validation.script.syntaxError', msg),
-    'config_validate::script_missing_main': () =>
-      showNotice.error('shared.feedback.validation.script.missingMain', msg),
-    'config_validate::file_not_found': () =>
-      showNotice.error('shared.feedback.validation.script.fileNotFound', msg),
-    'config_validate::yaml_syntax_error': () =>
-      showNotice.error('shared.feedback.validation.yaml.syntaxError', msg),
-    'config_validate::yaml_read_error': () =>
-      showNotice.error('shared.feedback.validation.yaml.readError', msg),
-    'config_validate::yaml_mapping_error': () =>
-      showNotice.error('shared.feedback.validation.yaml.mappingError', msg),
-    'config_validate::yaml_key_error': () =>
-      showNotice.error('shared.feedback.validation.yaml.keyError', msg),
-    'config_validate::yaml_error': () =>
-      showNotice.error('shared.feedback.validation.yaml.generalError', msg),
-    'config_validate::merge_syntax_error': () =>
-      showNotice.error('shared.feedback.validation.merge.syntaxError', msg),
-    'config_validate::merge_mapping_error': () =>
-      showNotice.error('shared.feedback.validation.merge.mappingError', msg),
-    'config_validate::merge_key_error': () =>
-      showNotice.error('shared.feedback.validation.merge.keyError', msg),
-    'config_validate::merge_error': () =>
-      showNotice.error('shared.feedback.validation.merge.generalError', msg),
-    'config_core::change_success': () =>
-      showNotice.success(
-        'settings.feedback.notifications.clash.changeSuccess',
-        msg,
-      ),
-    'config_core::change_error': () =>
-      showNotice.error(
-        'settings.feedback.notifications.clash.changeFailed',
-        msg,
-      ),
+// Backend events that carry their own message.
+const RAW_ERRORS = new Set([
+  'import_sub_url::error',
+  'set_config::error',
+  'reactivate_profiles::error',
+  'update_failed',
+])
+
+const NOTICES: Record<string, [NoticeType, TranslationKey]> = {
+  'import_sub_url::ok': [
+    'success',
+    'shared.feedback.notifications.importSubscriptionSuccess',
+  ],
+  update_with_clash_proxy: [
+    'success',
+    'settings.feedback.notifications.updater.withClashProxySuccess',
+  ],
+  update_failed_even_with_clash: [
+    'error',
+    'settings.feedback.notifications.updater.withClashProxyFailed',
+  ],
+  'config_core::change_success': [
+    'success',
+    'settings.feedback.notifications.clash.changeSuccess',
+  ],
+  'config_core::change_error': [
+    'error',
+    'settings.feedback.notifications.clash.changeFailed',
+  ],
+  'config_validate::boot_error': [
+    'error',
+    'shared.feedback.validation.config.bootFailed',
+  ],
+  'config_validate::core_change': [
+    'error',
+    'shared.feedback.validation.config.coreChangeFailed',
+  ],
+  'config_validate::error': [
+    'error',
+    'shared.feedback.validation.config.failed',
+  ],
+  'config_validate::process_terminated': [
+    'error',
+    'shared.feedback.validation.config.processTerminated',
+  ],
+  'config_validate::stdout_error': [
+    'error',
+    'shared.feedback.validation.config.failed',
+  ],
+  'config_validate::script_error': [
+    'error',
+    'shared.feedback.validation.script.fileError',
+  ],
+  'config_validate::script_syntax_error': [
+    'error',
+    'shared.feedback.validation.script.syntaxError',
+  ],
+  'config_validate::script_missing_main': [
+    'error',
+    'shared.feedback.validation.script.missingMain',
+  ],
+  'config_validate::file_not_found': [
+    'error',
+    'shared.feedback.validation.script.fileNotFound',
+  ],
+  'config_validate::yaml_syntax_error': [
+    'error',
+    'shared.feedback.validation.yaml.syntaxError',
+  ],
+  'config_validate::yaml_read_error': [
+    'error',
+    'shared.feedback.validation.yaml.readError',
+  ],
+  'config_validate::yaml_mapping_error': [
+    'error',
+    'shared.feedback.validation.yaml.mappingError',
+  ],
+  'config_validate::yaml_key_error': [
+    'error',
+    'shared.feedback.validation.yaml.keyError',
+  ],
+  'config_validate::yaml_error': [
+    'error',
+    'shared.feedback.validation.yaml.generalError',
+  ],
+  'config_validate::merge_syntax_error': [
+    'error',
+    'shared.feedback.validation.merge.syntaxError',
+  ],
+  'config_validate::merge_mapping_error': [
+    'error',
+    'shared.feedback.validation.merge.mappingError',
+  ],
+  'config_validate::merge_key_error': [
+    'error',
+    'shared.feedback.validation.merge.keyError',
+  ],
+  'config_validate::merge_error': [
+    'error',
+    'shared.feedback.validation.merge.generalError',
+  ],
+}
+
+// These never showed the backend's detail.
+const WITHOUT_DETAIL = new Set([
+  'import_sub_url::ok',
+  'config_validate::process_terminated',
+])
+
+export const handleNoticeMessage = (status: string, msg: string) => {
+  if (RAW_ERRORS.has(status)) {
+    showNotice.error(msg)
+    return
   }
-
-  const handler = handlers[status]
-  if (handler) {
-    handler()
-  } else {
+  const notice = NOTICES[status]
+  if (!notice) {
     console.warn(`未处理的通知状态: ${status}`)
+    return
   }
+  const [type, key] = notice
+  const translate = i18n.t as (key: TranslationKey) => string
+  const text = translate(key)
+  showNotice[type](WITHOUT_DETAIL.has(status) ? text : `${text} ${msg}`)
 }

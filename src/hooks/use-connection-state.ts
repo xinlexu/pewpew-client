@@ -3,7 +3,7 @@ import { useCallback } from 'react'
 
 import { useSystemProxyState } from '@/hooks/use-system-proxy-state'
 import { useVerge } from '@/hooks/use-verge'
-import { useClashConfigData } from '@/providers/app-data-context'
+import { useAppData } from '@/providers/app-data-context'
 import { changeConnection, type ConnectionRequest } from '@/services/connection'
 import { queryClient } from '@/services/query-client'
 import { connectionMode } from '@/utils/connection-state'
@@ -16,13 +16,12 @@ export const refreshConnectionState = () =>
     queryClient.invalidateQueries({ queryKey: ['getSystemProxy'] }),
     queryClient.invalidateQueries({ queryKey: ['getAutotemProxy'] }),
     queryClient.invalidateQueries({ queryKey: ['getClashConfig'] }),
-    queryClient.invalidateQueries({ queryKey: ['getSystemState'] }),
   ])
 
 export function useConnectionState() {
   const { verge } = useVerge()
-  const { indicator: systemProxy } = useSystemProxyState()
-  const { clashConfig } = useClashConfigData()
+  const systemProxy = useSystemProxyState()
+  const { clashConfig } = useAppData()
   const busy = useIsMutating({ mutationKey }) > 0
   const { mutateAsync } = useMutation({
     mutationKey,
