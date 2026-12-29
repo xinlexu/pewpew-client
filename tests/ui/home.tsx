@@ -508,6 +508,18 @@ mockIPC(
   }
 }
 
+if (params.has('startupBusy')) {
+  const { queryClient } = await import('@/services/query-client')
+  const pending = queryClient.getMutationCache().build(queryClient, {
+    mutationKey: ['pewpewConnection'],
+    mutationFn: () =>
+      new Promise<void>((resolve) => {
+        ;(window as any).homeTest.releaseStartupBusy = resolve
+      }),
+  })
+  void pending.execute(undefined)
+}
+
 history.replaceState(null, '', '/')
 await import('/src/main.tsx')
 

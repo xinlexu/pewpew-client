@@ -37,6 +37,31 @@ type RemovedRouteOptions = {
   routes: ReturnType<typeof resolvePewPewProxyGroup>
 }
 
+// On the first start after upgrading, storage has no route yet. Capture the
+// live selection before an update can remove it, rather than waiting for the
+// page's settled render. Keep an older missing route so its notice is not lost.
+export const rememberRouteBeforeUpdate = ({
+  profile,
+  mode,
+  proxies,
+  routes: { group, options, currentName },
+}: Omit<RemovedRouteOptions, 'ready'>) => {
+  if (!profile || !mode || !group) return
+  if (!options.some((option) => option.name === currentName)) return
+  const last = readLastRoute()
+  if (
+    last?.profile === profile &&
+    last.mode === mode &&
+    !options.some((option) => option.name === last.name)
+  )
+    return
+  writeLastRoute(
+    selectionUsesAutoGroup(proxies?.records ?? {}, group.name)
+      ? null
+      : { profile, mode, name: currentName },
+  )
+}
+
 // The core keeps the selected route across updates, except when the update no
 // longer contains it: then the first entry of the group is used. Say so, or it
 // looks as if the client had changed the route on its own.

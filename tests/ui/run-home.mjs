@@ -941,6 +941,55 @@ await check(
 )
 
 await check(
+  'startup updates wait for a busy connection and still run once',
+  async ({ page, open }) => {
+    await open('scenario=connected&firstStart&startupBusy')
+    assert.deepEqual(await commandsIn(page, ['update_profile']), [])
+    await page.evaluate(() => window.homeTest.releaseStartupBusy())
+    await page.waitForFunction(() =>
+      window.homeTest.calls.some((call) => call.command === 'update_profile'),
+    )
+    await page.waitForTimeout(1500)
+    assert.deepEqual(
+      await commandsIn(page, [
+        'update_profile',
+        'enhance_profiles',
+        'plugin:mihomo|select_node_for_group',
+      ]),
+      ['update_profile'],
+    )
+    assert.equal(await groupNow(page, 'PewPew 云'), hk1)
+  },
+)
+
+for (const scenario of ['connected', 'enhanced']) {
+  await check(
+    `the first startup update reports a removed route: ${scenario}`,
+    async ({ page, open, toasts }) => {
+      await open(
+        `scenario=${scenario}&firstStart&unfocused&dropRoute=${encodeURIComponent(hk1)}`,
+      )
+      await page.getByText(`「${hk1}」已经不在你的订阅里了。`).waitFor()
+      assert.deepEqual(await toasts(), [
+        `「${hk1}」已经不在你的订阅里了。 暂时换成了「${hk2}」，可以在线路列表里另选。`,
+      ])
+      assert.deepEqual(
+        await commandsIn(page, [
+          'update_profile',
+          'enhance_profiles',
+          'plugin:mihomo|select_node_for_group',
+        ]),
+        ['update_profile'],
+      )
+      assert.equal(
+        (await commandsIn(page, ['plugin:notification|notify'])).length,
+        1,
+      )
+    },
+  )
+}
+
+await check(
   'a route removed by an update is reported by name',
   async ({ page, open, toasts }) => {
     await open(

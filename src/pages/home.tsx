@@ -62,7 +62,10 @@ import {
 } from '@/hooks/use-connection-state'
 import { useDailyUpdateCheck, usePewPewUpdate } from '@/hooks/use-pewpew-update'
 import { useProfiles } from '@/hooks/use-profiles'
-import { useRemovedRouteNotice } from '@/hooks/use-removed-route-notice'
+import {
+  rememberRouteBeforeUpdate,
+  useRemovedRouteNotice,
+} from '@/hooks/use-removed-route-notice'
 import {
   readRouteAlertEnabled,
   useRouteFailover,
@@ -72,6 +75,7 @@ import { useRouteGuard, useRoutesBusy } from '@/hooks/use-route-guard'
 import { useVerge } from '@/hooks/use-verge'
 import { useAppData, useAppRefreshers } from '@/providers/app-data-context'
 import {
+  calcuProxies,
   detectProxyConflicts,
   enhanceProfiles,
   patchClashMode,
@@ -587,8 +591,8 @@ const HomePage = () => {
       current.type !== 'remote'
     )
       return
-    startupUpdateRanRef.current = true
     if (lineSyncing || connectionBusy) return
+    startupUpdateRanRef.current = true
 
     // Quitting while connected resumes the connection at the next start. Those
     // users need fresh routes too, but must be able to disconnect meanwhile.
@@ -601,6 +605,21 @@ const HomePage = () => {
 
     void (async () => {
       try {
+        try {
+          const [beforeUpdate, config] = await Promise.all([
+            calcuProxies(),
+            getBaseConfig(),
+          ])
+          rememberRouteBeforeUpdate({
+            profile: current.uid,
+            mode: config.mode,
+            proxies: beforeUpdate,
+            routes: resolvePewPewProxyGroup(beforeUpdate, config.mode),
+          })
+        } catch (error) {
+          // A temporarily unavailable core must not prevent fresh routes.
+          console.warn('[PewPew] 记录更新前线路失败:', error)
+        }
         // Also reloads the core, which keeps the selected route.
         await updateProfile(current.uid, current.option)
         if (!resumed && !(await enhanceProfiles()))
