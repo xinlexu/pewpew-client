@@ -139,6 +139,8 @@ function populateRoutes() {
     now: params.get('globalNow') || 'PewPew 云',
   })
 }
+let exitRequest = ''
+
 // The core keeps the selection unless the route is gone; then the group falls
 // back to its first entry.
 function removeRoute(gone: string) {
@@ -277,6 +279,8 @@ mockIPC(
         return null
       case 'plugin:updater|check':
         if (params.has('updateCheckFails')) throw new Error('unreachable')
+        if (params.has('updateUnsupported'))
+          throw 'None of the fallback platforms `["darwin-aarch64-app", "darwin-aarch64"]` were found in the response `platforms` object'
         return params.get('update')
           ? {
               rid: 41,
@@ -443,7 +447,31 @@ mockIPC(
       }
       case 'plugin:http|fetch':
         // The exit location lookup has no network in tests.
-        throw new Error('offline')
+        if (!params.has('exitInfo')) throw new Error('offline')
+        exitRequest = args.clientConfig.url
+        return 71
+      case 'plugin:http|fetch_send':
+        return {
+          status: 200,
+          statusText: 'OK',
+          url: exitRequest,
+          headers: [['content-type', 'application/json']],
+          rid: 72,
+        }
+      case 'plugin:http|fetch_read_body': {
+        // The last byte says whether the body has ended.
+        const body = exitRequest
+          ? JSON.stringify({
+              ip: '203.0.113.7',
+              country_code: 'JP',
+              country: 'JP',
+              country_name: 'Japan',
+              location: { country_code: 'JP', country: 'Japan' },
+            })
+          : ''
+        exitRequest = ''
+        return [...new TextEncoder().encode(body), body ? 0 : 1]
+      }
       case 'plugin:mihomo|select_node_for_group': {
         if (params.get('selectionDelay')) {
           await new Promise((r) =>
@@ -464,6 +492,8 @@ mockIPC(
         return null
       case 'plugin:app|version':
         return '0.1.0'
+      case 'plugin:app|name':
+        return 'PewPew 云客户端'
       case 'plugin:window|is_decorated':
         return !params.has('undecorated')
       case 'plugin:window|is_maximized':

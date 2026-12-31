@@ -21,6 +21,7 @@ use crate::{
 use clash_verge_logging::{Type, logging, logging_error};
 use clash_verge_signal;
 
+#[cfg(target_os = "macos")]
 pub mod dns;
 pub mod scheme;
 pub mod window;
@@ -59,10 +60,12 @@ pub fn resolve_setup_async() {
             init_service_manager().await;
             if let Err(err) = CoreManager::global().init().await {
                 logging!(error, Type::Setup, "Connection core failed to start: {err}");
-                #[cfg(target_os = "windows")]
+                #[cfg(any(target_os = "windows", target_os = "macos"))]
                 {
                     // Never restore proxy forwarding or start its guard without a core.
                     logging_error!(Type::Setup, sysopt::Sysopt::global().recover_failed_start().await);
+                    #[cfg(target_os = "macos")]
+                    dns::restore().await;
                     return;
                 }
             }
@@ -71,6 +74,8 @@ pub fn resolve_setup_async() {
             }
             init_system_proxy().await;
             init_system_proxy_guard().await;
+            #[cfg(target_os = "macos")]
+            dns::sync().await;
         });
 
         let _ = futures::join!(
@@ -94,10 +99,7 @@ pub async fn resolve_reset_async() -> Result<(), anyhow::Error> {
     CoreManager::global().stop_core().await?;
 
     #[cfg(target_os = "macos")]
-    {
-        use dns::restore_public_dns;
-        restore_public_dns().await;
-    }
+    dns::restore().await;
 
     Ok(())
 }
@@ -148,7 +150,8 @@ async fn init_silent_updater() {
 
 pub fn init_signal() {
     logging!(info, Type::Setup, "Initializing signal handlers...");
-    clash_verge_signal::register(feat::quit);
+    // Quit on the client's own runtime; the signal thread only waits for it.
+    clash_verge_signal::register(|| AsyncHandler::spawn(feat::quit));
 }
 
 pub async fn init_work_config() {
@@ -156,6 +159,8 @@ pub async fn init_work_config() {
 }
 
 pub(super) async fn init_tray() {
+    #[cfg(target_os = "macos")]
+    crate::core::app_menu::refresh();
     logging_error!(Type::Setup, Tray::global().init().await);
 }
 

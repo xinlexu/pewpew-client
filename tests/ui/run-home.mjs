@@ -277,7 +277,7 @@ await check(
 await check('YAML import remains available', async ({ page, open, state }) => {
   await open('scenario=empty')
   await page
-    .getByRole('button', { name: '导入 YAML 文件', exact: true })
+    .getByRole('button', { name: '用配置文件导入', exact: true })
     .click()
   await page.getByRole('button', { name: '连接', exact: true }).waitFor()
   assert.equal((await state()).profiles.current, 'R2')
@@ -288,7 +288,7 @@ await check(
   async ({ page, open }) => {
     await open('scenario=empty&failDialog')
     await page
-      .getByRole('button', { name: '导入 YAML 文件', exact: true })
+      .getByRole('button', { name: '用配置文件导入', exact: true })
       .click()
     await page.locator('.MuiAlert-filled').waitFor()
   },
@@ -581,7 +581,8 @@ await check(
   'feedback copies the diagnostics and shows the QR code',
   async ({ page, open }) => {
     await open('otherApps=Clash Verge')
-    await page.getByRole('button', { name: '反馈问题' }).click()
+    await page.getByRole('button', { name: /微信/ }).first().click()
+    await page.getByRole('button', { name: '软件有问题？点这里反馈' }).click()
     const dialog = page.getByRole('dialog', { name: '反馈问题' })
     await dialog.getByText('诊断信息已复制到剪贴板').waitFor()
     const [text] = await clipboardWrites(page)
@@ -1030,6 +1031,90 @@ await check(
       ),
       'R2',
     )
+  },
+)
+
+await check(
+  'the connection check shows the exit region',
+  async ({ page, open }) => {
+    await open('scenario=connected&exitInfo')
+    await page.getByRole('button', { name: '检查连接' }).click()
+    await page.getByText('日本').last().waitFor()
+    assert.equal(await page.getByText('未获取到').count(), 0)
+    const agent = await page.evaluate(
+      () =>
+        window.homeTest.calls
+          .find((call) => call.command === 'plugin:http|fetch')
+          .args.clientConfig.headers.find(
+            ([name]) => name.toLowerCase() === 'user-agent',
+          )?.[1],
+    )
+    assert.equal(agent, 'pewpew-client/0.1.0')
+  },
+)
+
+for (const [lang, menuBar, noUpdates] of [
+  [
+    'zh',
+    '关掉窗口后会继续在菜单栏运行',
+    '这个系统的内测版还不能自动更新，新版本请找客服要',
+  ],
+  [
+    'en',
+    'Keeps running in the menu bar after you close the window',
+    'This test version cannot update itself yet. Contact support for new versions.',
+  ],
+])
+  await check(`macOS wording and update message: ${lang}`, async ({ page }) => {
+    await page.addInitScript(() =>
+      Object.defineProperty(navigator, 'userAgent', {
+        get: () =>
+          'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko)',
+      }),
+    )
+    await page.goto(
+      `${base}?theme=light&lang=${lang}&scenario=connected&updateUnsupported`,
+    )
+    await page.getByText(menuBar).waitFor()
+    await page
+      .getByRole('button', { name: lang === 'zh' ? '关于' : 'About' })
+      .click()
+    await page
+      .getByRole('button', {
+        name: lang === 'zh' ? '检查更新' : 'Check for updates',
+      })
+      .click()
+    await page.getByText(noUpdates).waitFor()
+    // The page draws the title bar strip: clear of the buttons, and draggable.
+    const header = await page.locator('header').first().boundingBox()
+    assert.ok(header.y >= 28, JSON.stringify(header))
+    await page.keyboard.press('Escape')
+    await page.getByRole('dialog').waitFor({ state: 'hidden' })
+    assert.equal(
+      await page.evaluate(() => document.elementFromPoint(300, 10).className),
+      'mac_titlebar',
+    )
+    // One answer is enough; the direct retry would only repeat it.
+    assert.equal((await commandsIn(page, ['plugin:updater|check'])).length, 1)
+    assert.equal(
+      /托盘|Windows|Ctrl|\btray\b/.test(await page.locator('body').innerText()),
+      false,
+    )
+  })
+
+await check(
+  'the hint to connect goes away once connected',
+  async ({ page, open }) => {
+    await open('scenario=connected')
+    await page.getByRole('button', { name: '更新线路' }).click()
+    const hint = page
+      .getByRole('status')
+      .filter({ hasText: '请点击“连接”开始使用' })
+    await hint.waitFor()
+    await page.getByRole('button', { name: '连接', exact: true }).click()
+    await page.getByRole('button', { name: '断开连接' }).waitFor()
+    await hint.waitFor({ state: 'detached' })
+    await page.getByText('上次更新时间').waitFor()
   },
 )
 

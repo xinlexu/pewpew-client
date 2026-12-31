@@ -3,6 +3,7 @@ import dayjs from 'dayjs'
 import { useCallback, useEffect } from 'react'
 
 import { BaseErrorBoundary } from '@/components/base/base-error-boundary'
+import { Backdrop } from '@/components/layout/backdrop'
 import { NoticeManager } from '@/components/layout/notice-manager'
 import { Titlebar } from '@/components/layout/titlebar'
 import { useI18n } from '@/hooks/use-i18n'
@@ -68,6 +69,7 @@ const Layout = () => {
           OS === 'linux' && { borderRadius: '8px' },
         ]}
       >
+        <Backdrop />
         <Titlebar />
         <main className="the-content">
           <BaseErrorBoundary>

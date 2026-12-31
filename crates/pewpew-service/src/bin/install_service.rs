@@ -1,5 +1,5 @@
-// Modified for PewPew 云 (October 2026): Windows service, pipe and state names
-// changed so PewPew no longer shares them with Clash Verge. See ../../README.md.
+// Modified for PewPew 云 (October 2026): Windows and macOS service, IPC and state
+// names changed so PewPew no longer shares them with Clash Verge. See ../../README.md.
 #[cfg(not(any(windows, target_os = "linux", target_os = "macos")))]
 fn main() {
     panic!("This program is not intended to run on this platform.");
@@ -46,7 +46,6 @@ fn main() -> Result<(), Error> {
     use std::path::Path;
 
     let debug = env::args().any(|arg| arg == "--debug");
-    let _ = uninstall_old_service();
 
     let service_binary_path = env::current_exe()
         .unwrap()
@@ -58,7 +57,7 @@ fn main() -> Result<(), Error> {
 
     // 定义 bundle 路径
     let bundle_path =
-        "/Library/PrivilegedHelperTools/io.github.clash-verge-rev.clash-verge-rev.service.bundle";
+        "/Library/PrivilegedHelperTools/com.pewpewcloud.client.service.bundle";
     let contents_path = format!("{}/Contents", bundle_path);
     let macos_path = format!("{}/MacOS", contents_path);
 
@@ -67,7 +66,7 @@ fn main() -> Result<(), Error> {
         .map_err(|e| anyhow::anyhow!("Failed to create bundle directories: {}", e))?;
 
     // 复制二进制文件到 bundle 的 MacOS 目录
-    let target_binary_path = format!("{}/clash-verge-service", macos_path);
+    let target_binary_path = format!("{}/pewpew-service", macos_path);
     std::fs::copy(&service_binary_path, &target_binary_path)
         .map_err(|e| anyhow::anyhow!("Failed to copy service file: {}", e))?;
 
@@ -87,7 +86,7 @@ fn main() -> Result<(), Error> {
 
     // 创建并写入 launchd plist
     let plist_file =
-        "/Library/LaunchDaemons/io.github.clash-verge-rev.clash-verge-rev.service.plist";
+        "/Library/LaunchDaemons/com.pewpewcloud.client.service.plist";
     let plist_file = Path::new(plist_file);
 
     let launchd_plist_content = format!(
@@ -121,7 +120,7 @@ fn main() -> Result<(), Error> {
         "launchctl",
         &[
             "enable",
-            "system/io.github.clash-verge-rev.clash-verge-rev.service",
+            "system/com.pewpewcloud.client.service",
         ],
         debug,
     );
@@ -137,7 +136,7 @@ fn main() -> Result<(), Error> {
     );
     let _ = run_command(
         "launchctl",
-        &["start", "io.github.clash-verge-rev.clash-verge-rev.service"],
+        &["start", "com.pewpewcloud.client.service"],
         debug,
     );
 
@@ -263,36 +262,6 @@ fn main() -> anyhow::Result<()> {
 
     service.set_description("PewPew Background Service helps to launch the connection core")?;
     service.start(&Vec::<&OsStr>::new())?;
-
-    Ok(())
-}
-
-#[cfg(target_os = "macos")]
-pub fn uninstall_old_service() -> Result<(), Error> {
-    use std::path::Path;
-
-    let target_binary_path = "/Library/PrivilegedHelperTools/io.github.clashverge.helper";
-    let plist_file = "/Library/LaunchDaemons/io.github.clashverge.helper.plist";
-
-    // Stop and unload service
-    run_command("launchctl", &["stop", "io.github.clashverge.helper"], false)?;
-    run_command("launchctl", &["bootout", "system", plist_file], false)?;
-    run_command(
-        "launchctl",
-        &["disable", "system/io.github.clashverge.helper"],
-        false,
-    )?;
-
-    // Remove files
-    if Path::new(plist_file).exists() {
-        std::fs::remove_file(plist_file)
-            .map_err(|e| anyhow::anyhow!("Failed to remove plist file: {}", e))?;
-    }
-
-    if Path::new(target_binary_path).exists() {
-        std::fs::remove_file(target_binary_path)
-            .map_err(|e| anyhow::anyhow!("Failed to remove service binary: {}", e))?;
-    }
 
     Ok(())
 }

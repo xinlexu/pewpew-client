@@ -8,9 +8,7 @@
         "wechat": "微信 PewPew_VPN",
         "about": "关于",
         "preferences": "偏好设置",
-        "addWechat": "扫码添加客服微信",
-        "feedback": "反馈",
-        "feedbackHint": "反馈问题"
+        "addWechat": "扫码添加客服微信"
       },
       "account": {
         "title": "账户信息",
@@ -126,9 +124,8 @@
         "pasteAndImport": "粘贴并导入",
         "nothingToPaste": "剪贴板里没有订阅链接。先在微信里复制链接，再点一次。",
         "update": "更新线路",
-        "importYaml": "导入 YAML 文件",
-        "yamlSupport": "支持 .yaml / .yml 配置文件",
-        "dropYaml": "拖拽 YAML 文件到这里导入",
+        "importYaml": "用配置文件导入",
+        "dropYaml": "松开就能导入配置文件",
         "yamlImporting": "正在导入 YAML 文件...",
         "yamlSuccess": "YAML 文件导入成功，请选择线路并连接",
         "yamlFailed": "YAML 文件导入失败，请检查文件格式",
@@ -156,7 +153,7 @@
         "stepPaste": "粘贴订阅链接",
         "stepImport": "导入线路",
         "stepConnect": "选择线路并连接",
-        "description": "粘贴 PewPew 云订阅链接导入线路，也可以导入 YAML 配置文件。"
+        "description": "粘贴客服发给你的 PewPew 云链接，线路会自动导入。"
       },
       "diagnostics": {
         "copy": "复制诊断信息",
@@ -188,7 +185,7 @@
         "description": "PewPew 云客户端基于 Clash Verge Rev、mihomo / Clash.Meta、Tauri 构建。",
         "license": "本客户端遵守 GPL-3.0 开源许可。",
         "licenseTitle": "开源许可",
-        "credits": "上游致谢",
+        "credits": "开源致谢",
         "support": "客服微信：PewPew_VPN",
         "close": "关闭",
         "version": "版本 {{version}}"
@@ -211,6 +208,7 @@
       "support": {
         "wechatTitle": "添加客服微信",
         "feedbackTitle": "反馈问题",
+        "report": "软件有问题？点这里反馈",
         "scanHint": "微信扫一扫，添加客服为好友",
         "wechatId": "微信号 {{id}}",
         "copyId": "复制微信号",
@@ -236,6 +234,7 @@
         "checking": "正在检查更新…",
         "latest": "已是最新版本",
         "failed": "检查更新失败，请稍后再试",
+        "unsupported": "这个系统的内测版还不能自动更新，新版本请找客服要",
         "available": "发现新版本 {{version}}",
         "view": "查看",
         "badge": "有新版本",

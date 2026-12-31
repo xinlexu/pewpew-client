@@ -65,6 +65,12 @@ pub fn set_locale(language: &str) {
     rust_i18n::set_locale(&lang);
 }
 
+/// Whether the client currently shows simplified or traditional Chinese.
+#[inline]
+pub fn is_chinese() -> bool {
+    rust_i18n::locale().starts_with("zh")
+}
+
 #[inline]
 pub fn translate(key: &str) -> Cow<'_, str> {
     rust_i18n::t!(key)

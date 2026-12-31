@@ -557,6 +557,10 @@ fn install_service() -> Result<()> {
             code,
             err
         );
+        // AppleScript reports -128 when the password prompt is dismissed.
+        if err.contains("(-128)") {
+            bail!("pewpew-service-install-cancelled");
+        }
         bail!("failed to install service code: {}, details: {}", code, err);
     }
 

@@ -74,6 +74,8 @@ impl Default for CoreConfig {
             r"\\.\pipe\pewpew-mihomo".to_string()
         } else if cfg!(feature = "test") {
             "/tmp/clash-verge-service-ipc-test/mihomo.sock".to_string()
+        } else if cfg!(target_os = "macos") {
+            "/tmp/pewpew/pewpew-mihomo.sock".to_string()
         } else {
             "/tmp/verge/verge-mihomo.sock".to_string()
         };

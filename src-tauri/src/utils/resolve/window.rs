@@ -85,6 +85,15 @@ pub async fn build_new_window() -> Result<WebviewWindow, String> {
 
     builder = builder.background_color(background_color);
 
+    // macOS does not repaint the title bar of an open window when the theme
+    // changes, so the page reaches under it and draws that strip itself.
+    #[cfg(target_os = "macos")]
+    {
+        builder = builder
+            .title_bar_style(tauri::TitleBarStyle::Overlay)
+            .hidden_title(true);
+    }
+
     match builder.build() {
         Ok(window) => {
             logging_error!(Type::Window, window.set_background_color(Some(background_color)));

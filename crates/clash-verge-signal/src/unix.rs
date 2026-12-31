@@ -13,7 +13,10 @@ where
     Fut: Future + Send + 'static,
 {
     if let Some(Some(rt)) = RUNTIME.get() {
-        rt.spawn(async move {
+        // A current-thread runtime only makes progress inside `block_on`. A
+        // task that is merely spawned on it never starts, and the signal then
+        // ends the process with nothing cleaned up.
+        let wait = async move {
             let mut sigterm = match signal(SignalKind::terminate()) {
                 Ok(s) => s,
                 Err(e) => {
@@ -68,7 +71,13 @@ where
 
                 f().await;
             }
-        });
+        };
+        let spawned = std::thread::Builder::new()
+            .name("pewpew-signals".into())
+            .spawn(move || rt.block_on(wait));
+        if let Err(e) = spawned {
+            logging!(error, Type::SystemSignal, "Failed to start the signal thread: {}", e);
+        }
     } else {
         logging!(
             error,

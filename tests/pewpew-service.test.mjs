@@ -4,7 +4,7 @@ import test from 'node:test'
 
 import {
   isPewPewServiceBuild,
-  windowsTarget,
+  serviceTarget,
 } from '../scripts/build-pewpew-service.mjs'
 
 const read = (file) =>
@@ -12,7 +12,7 @@ const read = (file) =>
     text.replaceAll('\r\n', '\n'),
   )
 
-test('the background service is built only for Windows targets', () => {
+test('the background service is built for Windows and macOS targets', () => {
   const linux = { platform: 'linux', arch: 'x64' }
   const windows = { platform: 'win32', arch: 'x64' }
   const tauri = (platform, arch) => ({
@@ -20,18 +20,34 @@ test('the background service is built only for Windows targets', () => {
     TAURI_ENV_ARCH: arch,
   })
   assert.equal(
-    windowsTarget(tauri('windows', 'x86_64'), [], linux),
+    serviceTarget(tauri('windows', 'x86_64'), [], linux),
     'x86_64-pc-windows-msvc',
   )
   assert.equal(
-    windowsTarget(tauri('windows', 'aarch64'), [], linux),
+    serviceTarget(tauri('windows', 'aarch64'), [], linux),
     'aarch64-pc-windows-msvc',
   )
-  assert.equal(windowsTarget(tauri('macos', 'aarch64'), [], windows), null)
-  assert.equal(windowsTarget({}, [], windows), 'x86_64-pc-windows-msvc')
-  assert.equal(windowsTarget({}, [], linux), null)
   assert.equal(
-    windowsTarget(
+    serviceTarget(tauri('darwin', 'aarch64'), [], windows),
+    'aarch64-apple-darwin',
+  )
+  assert.equal(
+    serviceTarget({}, [], { platform: 'darwin', arch: 'arm64' }),
+    'aarch64-apple-darwin',
+  )
+  assert.equal(
+    serviceTarget(
+      { TAURI_ENV_TARGET_TRIPLE: 'x86_64-apple-darwin' },
+      [],
+      windows,
+    ),
+    'x86_64-apple-darwin',
+  )
+  assert.equal(serviceTarget(tauri('linux', 'x86_64'), [], windows), null)
+  assert.equal(serviceTarget({}, [], windows), 'x86_64-pc-windows-msvc')
+  assert.equal(serviceTarget({}, [], linux), null)
+  assert.equal(
+    serviceTarget(
       {},
       ['node', 'build', '--target', 'i686-pc-windows-msvc'],
       linux,
@@ -39,7 +55,7 @@ test('the background service is built only for Windows targets', () => {
     'i686-pc-windows-msvc',
   )
   assert.equal(
-    windowsTarget(
+    serviceTarget(
       { TAURI_ENV_TARGET_TRIPLE: 'aarch64-pc-windows-msvc' },
       [],
       linux,
@@ -47,8 +63,8 @@ test('the background service is built only for Windows targets', () => {
     'aarch64-pc-windows-msvc',
   )
   assert.throws(
-    () => windowsTarget(tauri('windows', 'riscv64'), [], linux),
-    /Unsupported Windows architecture/,
+    () => serviceTarget(tauri('windows', 'riscv64'), [], linux),
+    /Unsupported service target/,
   )
 })
 
@@ -83,11 +99,53 @@ test('the service, the client and the installer agree on the Windows names', asy
   assert.equal(installer.split('"clash_verge_service"').length - 1, 1)
 })
 
+test('PewPew never touches the macOS service of Clash Verge', async () => {
+  const id = 'com.pewpewcloud.client.service'
+  const [lib, install, uninstall, launchd, info, merged, client] =
+    await Promise.all([
+      read('crates/pewpew-service/src/lib.rs'),
+      read('crates/pewpew-service/src/bin/install_service.rs'),
+      read('crates/pewpew-service/src/bin/uninstall_service.rs'),
+      read('crates/pewpew-service/resources/launchd.plist.tmpl'),
+      read('crates/pewpew-service/resources/info.plist.tmpl'),
+      read('src-tauri/packages/macos/info_merge.plist'),
+      read('src-tauri/src/utils/dirs.rs'),
+    ])
+  const program = `/Library/PrivilegedHelperTools/${id}.bundle`
+
+  for (const text of [install, uninstall]) {
+    assert.ok(text.includes(`"${program}"`))
+    assert.ok(text.includes(`"/Library/LaunchDaemons/${id}.plist"`))
+  }
+  // launchd must start exactly the file the installer copies.
+  assert.match(install, /format!\("\{\}\/pewpew-service", macos_path\)/)
+  assert.ok(launchd.includes(`${program}/Contents/MacOS/pewpew-service<`))
+  assert.ok(launchd.includes(`<key>Label</key>\n    <string>${id}</string>`))
+  assert.ok(info.includes(`<string>${id}</string>`))
+  assert.ok(info.includes('<string>pewpew-service</string>'))
+  assert.ok(merged.includes(`<string>${id}</string>`))
+  // The socket sits next to the core's own control socket.
+  assert.ok(lib.includes('"/tmp/pewpew/pewpew-service.sock"'))
+  assert.ok(client.includes('"pewpew-mihomo.sock"'))
+
+  for (const text of [lib, install, uninstall, launchd, info])
+    assert.ok(!/io\.github\.clash/.test(text))
+})
+
 test('only PewPew builds of the service pass the bundle check', () => {
   const program = (text, encoding) =>
     Buffer.concat([Buffer.from('MZ\0\0'), Buffer.from(text, encoding)])
   assert.ok(isPewPewServiceBuild(program('open pewpew_service', 'utf8')))
   assert.ok(isPewPewServiceBuild(program('pewpew_service', 'utf16le')))
+  assert.ok(isPewPewServiceBuild(program('/tmp/pewpew/pewpew-service.sock')))
+  assert.ok(isPewPewServiceBuild(program('com.pewpewcloud.client.service')))
   assert.ok(!isPewPewServiceBuild(program('clash_verge_service', 'utf8')))
+  assert.ok(
+    !isPewPewServiceBuild(
+      program(
+        'io.github.clash-verge-rev.clash-verge-rev.service pewpew_service',
+      ),
+    ),
+  )
   assert.ok(!isPewPewServiceBuild(program('clash_verge_service', 'utf16le')))
 })

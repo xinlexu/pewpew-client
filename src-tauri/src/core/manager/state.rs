@@ -55,6 +55,8 @@ impl CoreManager {
 
         let pid = child.pid();
         logging!(trace, Type::Core, "Sidecar started with PID: {}", pid);
+        #[cfg(target_os = "macos")]
+        crate::core::exit_watchdog::core_started(pid);
 
         self.set_running_child_sidecar(child);
         self.set_running_mode(RunningMode::Sidecar);

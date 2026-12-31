@@ -225,6 +225,15 @@ mod app_init {
     }
 }
 
+/// Returns whether this process was started as the exit watchdog, once that has
+/// done its work.
+#[cfg(target_os = "macos")]
+pub fn run_exit_watchdog() -> bool {
+    core::exit_watchdog::run_if_requested(|host, port| {
+        let _ = core::sysopt::release_proxy_at(host, port);
+    })
+}
+
 pub fn run() {
     if app_init::init_singleton_check().is_err() {
         return;
@@ -255,6 +264,12 @@ pub fn run() {
 
             if let Err(e) = app_init::setup_window_state(app) {
                 logging!(error, Type::Setup, "Failed to setup window state: {}", e);
+            }
+
+            // Before anything that touches the network settings.
+            #[cfg(target_os = "macos")]
+            if let Err(e) = core::exit_watchdog::start() {
+                logging!(warn, Type::Setup, "Failed to start the exit watchdog: {}", e);
             }
 
             resolve::resolve_setup_async();
@@ -408,12 +423,20 @@ pub fn run() {
             // down the event loop, which arrives here, and ends the process
             // right after; the quit path never runs. Turn the system proxy off
             // now, or the next boot has no internet until PewPew starts.
-            if cfg!(target_os = "windows") {
+            // macOS arrives here the same way for a logout, and also when the
+            // app is quit from its menu or the Dock.
+            if cfg!(any(target_os = "windows", target_os = "macos")) {
+                #[cfg(target_os = "macos")]
+                let quit_ran = core::handle::Handle::global().is_exiting();
                 core::handle::Handle::global().set_is_exiting();
                 match core::sysopt::Sysopt::global().release_proxy_now() {
                     Ok(true) => logging!(info, Type::System, "系统会话结束，已关闭系统代理"),
                     Ok(false) => {}
                     Err(e) => logging!(warn, Type::System, "系统会话结束时关闭系统代理失败: {e}"),
+                }
+                #[cfg(target_os = "macos")]
+                if !quit_ran {
+                    feat::finish_system_quit();
                 }
             }
             logging!(info, Type::System, "Application exited");

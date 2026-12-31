@@ -93,9 +93,25 @@ fn apply_proxy_pair((sys, auto): (Sysproxy, Autoproxy)) -> Result<()> {
     Ok(())
 }
 
+/// Turns the system proxy off if it still points at this address. For the exit
+/// watchdog, which runs without the rest of the client.
+#[cfg(target_os = "macos")]
+pub fn release_proxy_at(host: &str, port: u16) -> Result<bool> {
+    let managed = Sysproxy {
+        host: host.into(),
+        port,
+        ..Default::default()
+    };
+    release_owned_proxy(
+        (managed, Autoproxy::default()),
+        || Ok((Sysproxy::get_system_proxy()?, Autoproxy::get_auto_proxy()?)),
+        apply_proxy_pair,
+    )
+}
+
 // A matching port alone is not proof of a stale proxy. Another app may now
 // be listening there. Never change settings on a timeout or ambiguous error.
-#[cfg(target_os = "windows")]
+#[cfg(any(target_os = "windows", target_os = "macos"))]
 fn stale_loopback_proxy(
     host: &str,
     port: u16,
@@ -245,7 +261,7 @@ impl Sysopt {
         Ok(())
     }
 
-    #[cfg(target_os = "windows")]
+    #[cfg(any(target_os = "windows", target_os = "macos"))]
     pub async fn recover_failed_start(&self) -> Result<()> {
         let _lock = self.update_lock.lock().await;
         let verge = Config::verge().await.latest_arc();
@@ -331,6 +347,11 @@ impl Sysopt {
         };
 
         self.access_guard().write().set_guard_type(guard_type);
+
+        #[cfg(target_os = "macos")]
+        if sys.enable {
+            crate::core::exit_watchdog::proxy_set(&sys.host, sys.port);
+        }
 
         tokio::task::spawn_blocking(move || -> Result<()> {
             if !sys.enable && !auto.enable {

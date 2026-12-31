@@ -4,7 +4,7 @@ import { useCallback, useEffect } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { showNotice } from '@/services/notice-service'
-import { checkForPewPewUpdate } from '@/services/update'
+import { checkForPewPewUpdate, isUpdateUnsupported } from '@/services/update'
 
 const UPDATE_QUERY_KEY = ['pewpewUpdate'] as const
 const LAST_AUTO_CHECK_KEY = 'pewpew-update-last-auto-check'
@@ -35,6 +35,7 @@ export const usePewPewUpdate = () => {
     checked: !!query.data && !query.isFetching,
     checking: query.isFetching,
     failed: query.isError && !query.isFetching,
+    unsupported: isUpdateUnsupported(query.error),
     check,
   }
 }

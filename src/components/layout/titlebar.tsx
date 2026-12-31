@@ -39,7 +39,12 @@ export const Titlebar = () => {
     }
   }, [appWindow])
 
-  if (decorated !== false) return null
+  // macOS draws only its three window buttons over the page (see
+  // resolve/window.rs); this strip keeps the page clear of them.
+  if (decorated !== false)
+    return isMac ? (
+      <div className="mac_titlebar" data-tauri-drag-region="true" />
+    ) : null
 
   const toggleMaximize = async () => {
     const next = !(await appWindow.isMaximized())

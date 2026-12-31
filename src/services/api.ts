@@ -1,4 +1,4 @@
-import { getName, getVersion } from '@tauri-apps/api/app'
+import { getVersion } from '@tauri-apps/api/app'
 import { fetch } from '@tauri-apps/plugin-http'
 
 export type ExitInfo = { code: string; country: string; org: string }
@@ -65,8 +65,9 @@ const SERVICE_TIMEOUT = 5000
 // Where the current route comes out. Tries the services in random order, so
 // no single one gets every request, until one answers.
 export const getExitInfo = async (): Promise<ExitInfo> => {
-  const userAgent = await Promise.all([getName(), getVersion()])
-    .then((parts) => parts.join('/'))
+  // Not the product name: it is Chinese, and headers only take Latin letters.
+  const userAgent = await getVersion()
+    .then((version) => `pewpew-client/${version}`)
     .catch(() => 'pewpew-client')
   let lastError: unknown
   for (const { url, read } of [...SERVICES].sort(() => Math.random() - 0.5)) {

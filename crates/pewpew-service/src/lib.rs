@@ -1,5 +1,5 @@
-// Modified for PewPew 云 (October 2026): Windows service, pipe and state names
-// changed so PewPew no longer shares them with Clash Verge. See ../README.md.
+// Modified for PewPew 云 (October 2026): Windows and macOS service, IPC and state
+// names changed so PewPew no longer shares them with Clash Verge. See ../README.md.
 mod core;
 
 #[cfg(feature = "client")]
@@ -24,7 +24,9 @@ pub use core::{CoreWatchdogTestConfig, set_core_watchdog_config_for_tests};
 #[cfg(feature = "client")]
 pub use client::*;
 
-#[cfg(all(unix, not(feature = "test")))]
+#[cfg(all(target_os = "macos", not(feature = "test")))]
+pub static IPC_PATH: &str = "/tmp/pewpew/pewpew-service.sock";
+#[cfg(all(unix, not(target_os = "macos"), not(feature = "test")))]
 pub static IPC_PATH: &str = "/tmp/verge/clash-verge-service.sock";
 #[cfg(all(windows, not(feature = "test")))]
 pub static IPC_PATH: &str = r"\\.\pipe\pewpew-service";

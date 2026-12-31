@@ -253,6 +253,12 @@ async function getLatestAlphaVersion() {
 }
 
 async function getLatestReleaseVersion() {
+  // Lets a release ship the same core on every system.
+  if (process.env.PEWPEW_MIHOMO_VERSION) {
+    META_VERSION = process.env.PEWPEW_MIHOMO_VERSION
+    log_info(`Pinned release version: ${META_VERSION}`)
+    return
+  }
   if (!FORCE) {
     const cached = await getCachedVersion('META_VERSION')
     if (cached) {
@@ -730,17 +736,6 @@ const resolveEnableLoopback = () =>
     downloadURL: `https://github.com/Kuingsmile/uwp-tool/releases/download/latest/enableLoopback.exe`,
   })
 
-const resolveSetDnsScript = () =>
-  resolveResource({
-    file: 'set_dns.sh',
-    localPath: path.join(cwd, 'scripts/set_dns.sh'),
-  })
-const resolveUnSetDnsScript = () =>
-  resolveResource({
-    file: 'unset_dns.sh',
-    localPath: path.join(cwd, 'scripts/unset_dns.sh'),
-  })
-
 // =======================
 // Tasks
 // =======================
@@ -758,8 +753,8 @@ const tasks = [
     retry: 5,
   },
   { name: 'plugin', func: resolvePlugin, retry: 5, winOnly: true },
-  // Windows uses PewPew's own build of the service (scripts/build-pewpew-service.mjs).
-  { name: 'service', func: resolveServiceBundle, retry: 5, unixOnly: true },
+  // Windows and macOS use PewPew's own build of the service (scripts/build-pewpew-service.mjs).
+  { name: 'service', func: resolveServiceBundle, retry: 5, linuxOnly: true },
   { name: 'mmdb', func: resolveMmdb, retry: 5 },
   { name: 'geosite', func: resolveGeosite, retry: 5 },
   { name: 'geoip', func: resolveGeoIP, retry: 5 },
@@ -775,18 +770,6 @@ const tasks = [
     retry: 5,
     unixOnly: platform === 'linux' || platform === 'darwin',
   },
-  {
-    name: 'set_dns_script',
-    func: resolveSetDnsScript,
-    retry: 5,
-    macosOnly: true,
-  },
-  {
-    name: 'unset_dns_script',
-    func: resolveUnSetDnsScript,
-    retry: 5,
-    macosOnly: true,
-  },
 ]
 
 async function runTask() {
@@ -794,7 +777,6 @@ async function runTask() {
   if (!task) return
   if (task.unixOnly && platform === 'win32') return runTask()
   if (task.winOnly && platform !== 'win32') return runTask()
-  if (task.macosOnly && platform !== 'darwin') return runTask()
   if (task.linuxOnly && platform !== 'linux') return runTask()
 
   for (let i = 0; i < task.retry; i++) {

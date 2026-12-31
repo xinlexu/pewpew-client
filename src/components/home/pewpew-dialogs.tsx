@@ -592,11 +592,14 @@ export const SupportDialog = ({
   open,
   mode,
   onClose,
+  onReport,
   copyDiagnostics,
 }: {
   open: boolean
   mode: SupportMode
   onClose: () => void
+  // Switches to the feedback mode.
+  onReport: () => void
   // Copies the diagnostics without a notice; resolves true when copied.
   copyDiagnostics: () => Promise<boolean>
 }) => {
@@ -771,6 +774,15 @@ export const SupportDialog = ({
         </Stack>
       </DialogContent>
       <DialogActions sx={{ px: 3, pb: 2.5 }}>
+        {!feedback && (
+          <Button
+            variant="text"
+            onClick={onReport}
+            sx={{ ...pillButtonSx, mr: 'auto' }}
+          >
+            {t('home.pewpew.support.report')}
+          </Button>
+        )}
         <Button variant="contained" onClick={onClose} sx={pillButtonSx}>
           {t('home.pewpew.about.close')}
         </Button>

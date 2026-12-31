@@ -1,10 +1,10 @@
-// Modified for PewPew 云 (October 2026): Windows service, pipe and state names
-// changed so PewPew no longer shares them with Clash Verge. See ../../README.md.
+// Modified for PewPew 云 (October 2026): Windows and macOS service, IPC and state
+// names changed so PewPew no longer shares them with Clash Verge. See ../../README.md.
 use std::path::{Path, PathBuf};
 
-#[cfg(windows)]
+#[cfg(any(windows, target_os = "macos"))]
 const SERVICE_NAME: &str = "pewpew-service";
-#[cfg(not(windows))]
+#[cfg(not(any(windows, target_os = "macos")))]
 const SERVICE_NAME: &str = "clash-verge-service";
 
 #[derive(Debug, Clone)]

@@ -112,6 +112,12 @@ const getCreatedRemoteProfile = (
   return getCreatedProfile(before, after, 'remote')
 }
 
+// These end with "click Connect to start", which is done once connected.
+const CONNECT_HINTS = [
+  'home.pewpew.subscription.importSuccess',
+  'home.pewpew.subscription.updateSuccess',
+]
+
 type StatusMessage =
   | { type: 'empty' }
   | { type: 'key'; key: string }
@@ -146,12 +152,15 @@ export const HomeProfileCard = ({
   const dragDepthRef = useRef(0)
 
   const statusText = useMemo(() => {
-    if (statusMessage.type === 'key') return t(statusMessage.key)
+    if (statusMessage.type === 'key') {
+      const done = networkEnabled && CONNECT_HINTS.includes(statusMessage.key)
+      return done ? '' : t(statusMessage.key)
+    }
     if (statusMessage.type === 'keys') {
       return statusMessage.keys.map((key) => t(key)).join(' ')
     }
     return ''
-  }, [statusMessage, t])
+  }, [networkEnabled, statusMessage, t])
 
   const setStatusKey = (key: string) => {
     setStatusMessage({ type: 'key', key })
@@ -748,62 +757,28 @@ export const HomeProfileCard = ({
         </Button>
       </Stack>
 
-      <Box
-        sx={(theme) => {
-          const brand = brandColor(theme)
-          return {
-            borderRadius: '16px',
-            border: `1.5px dashed ${dragActive ? brand : alpha(brand, 0.3)}`,
-            bgcolor: dragActive
-              ? alpha(brand, 0.1)
-              : isLightTheme(theme)
-                ? alpha('#ffffff', 0.45)
-                : alpha('#ffffff', 0.03),
-            px: 1.5,
-            py: 1.25,
-            transition: 'background-color 180ms ease, border-color 180ms ease',
-          }
-        }}
+      {/* Most customers only have a link, so this stays quiet until a file is
+          dragged over the card. */}
+      <Button
+        variant="text"
+        size="small"
+        onClick={handleImportYaml}
+        disabled={syncing || busy}
+        startIcon={<DescriptionOutlined />}
+        sx={(theme) => ({
+          ...pillButtonSx,
+          alignSelf: 'center',
+          px: 2,
+          color: dragActive ? brandColor(theme) : 'text.secondary',
+          border: `1.5px dashed ${dragActive ? brandColor(theme) : 'transparent'}`,
+        })}
       >
-        <Stack
-          direction={{ xs: 'column', sm: 'row' }}
-          spacing={1.25}
-          sx={{
-            alignItems: { xs: 'stretch', sm: 'center' },
-            justifyContent: 'space-between',
-          }}
-        >
-          <Stack
-            direction="row"
-            spacing={1.25}
-            sx={{ alignItems: 'center', minWidth: 0 }}
-          >
-            <DescriptionOutlined
-              sx={(theme) => ({ color: brandColor(theme), flexShrink: 0 })}
-            />
-            <Box sx={{ minWidth: 0 }}>
-              <Typography variant="body2" sx={{ fontWeight: 700 }}>
-                {dragActive
-                  ? t('home.pewpew.subscription.dropYaml')
-                  : t('home.pewpew.subscription.localFile')}
-              </Typography>
-              <Typography variant="caption" color="text.secondary">
-                {t('home.pewpew.subscription.yamlSupport')}
-              </Typography>
-            </Box>
-          </Stack>
-          <Button
-            variant="outlined"
-            size="small"
-            onClick={handleImportYaml}
-            disabled={syncing || busy}
-            startIcon={<DescriptionOutlined />}
-            sx={[glassOutlinedButtonSx, { flexShrink: 0, px: 2 }]}
-          >
-            {t('home.pewpew.subscription.importYaml')}
-          </Button>
-        </Stack>
-      </Box>
+        {t(
+          dragActive
+            ? 'home.pewpew.subscription.dropYaml'
+            : 'home.pewpew.subscription.importYaml',
+        )}
+      </Button>
     </Stack>
   )
 

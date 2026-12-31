@@ -253,24 +253,9 @@ impl Tray {
             if flag { "on" } else { "off" }
         };
 
-        let mut current_profile_name = "None".into();
-        {
-            let profiles = Config::profiles().await;
-            let profiles = profiles.latest_arc();
-            if let Some(current_profile_uid) = profiles.get_current()
-                && let Ok(profile) = profiles.get_item(current_profile_uid)
-            {
-                current_profile_name = match &profile.name {
-                    Some(profile_name) => profile_name.to_string(),
-                    None => current_profile_name,
-                };
-            }
-        }
-
         // Get localized strings before using them
         let sys_proxy_text = clash_verge_i18n::t!("tray.tooltip.systemProxy");
         let tun_text = clash_verge_i18n::t!("tray.tooltip.tun");
-        let profile_text = clash_verge_i18n::t!("tray.tooltip.profile");
 
         let v = env!("CARGO_PKG_VERSION");
         let reassembled_version = v.split_once('+').map_or_else(
@@ -278,15 +263,14 @@ impl Tray {
             |(main, rest)| format!("{main}+{}", rest.split('.').next().unwrap_or("")),
         );
 
+        // Not the subscription's name: it can be the provider's.
         let tooltip = format!(
-            "PewPew云 {}\n{}: {}\n{}: {}\n{}: {}",
+            "PewPew云 {}\n{}: {}\n{}: {}",
             reassembled_version,
             sys_proxy_text,
             switch_str(system_proxy),
             tun_text,
             switch_str(tun_mode),
-            profile_text,
-            current_profile_name
         );
 
         let Some(tray) = app_handle.tray_by_id("main") else {

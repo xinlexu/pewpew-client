@@ -217,6 +217,10 @@ async fn process_terminated_flags(update_flags: UpdateFlags, patch: &IVerge) -> 
         } else {
             CoreManager::global().update_config_checked().await?;
         }
+        #[cfg(target_os = "macos")]
+        if patch.enable_tun_mode.is_some() {
+            crate::utils::resolve::dns::sync().await;
+        }
         handle::Handle::refresh_clash();
     }
     if update_flags.contains(UpdateFlags::VERGE_CONFIG) {
@@ -232,6 +236,8 @@ async fn process_terminated_flags(update_flags: UpdateFlags, patch: &IVerge) -> 
         && let Some(language) = &patch.language
     {
         clash_verge_i18n::set_locale(language.as_str());
+        #[cfg(target_os = "macos")]
+        crate::core::app_menu::refresh();
     }
     if update_flags.contains(UpdateFlags::SYS_PROXY) {
         sysopt::Sysopt::global().update_sysproxy().await?;

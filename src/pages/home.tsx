@@ -1,8 +1,4 @@
-import {
-  InfoOutlined,
-  RateReviewOutlined,
-  SettingsRounded,
-} from '@mui/icons-material'
+import { InfoOutlined, SettingsRounded } from '@mui/icons-material'
 import {
   Badge,
   Box,
@@ -99,28 +95,6 @@ import {
 } from '@/utils/pewpew-client'
 
 const AUTO_UPDATE_ROUTES_ON_STARTUP_KEY = 'pewpew-auto-update-routes-on-startup'
-
-// Blurred color fields (blue, violet, mint) that the glass cards sit on.
-const GLASS_BACKDROP = {
-  light: {
-    base: '#eef3fb',
-    fields: [
-      'radial-gradient(58% 66% at 6% 2%, rgba(147, 197, 253, 0.9), rgba(147, 197, 253, 0) 72%)',
-      'radial-gradient(50% 60% at 100% 36%, rgba(196, 181, 253, 0.78), rgba(196, 181, 253, 0) 72%)',
-      'radial-gradient(54% 50% at 42% 106%, rgba(153, 246, 228, 0.78), rgba(153, 246, 228, 0) 72%)',
-      '#eef3fb',
-    ].join(', '),
-  },
-  dark: {
-    base: '#0b1020',
-    fields: [
-      'radial-gradient(58% 66% at 6% 2%, rgba(37, 99, 235, 0.5), rgba(37, 99, 235, 0) 72%)',
-      'radial-gradient(50% 60% at 100% 36%, rgba(124, 58, 237, 0.38), rgba(124, 58, 237, 0) 72%)',
-      'radial-gradient(54% 50% at 42% 106%, rgba(13, 148, 136, 0.38), rgba(13, 148, 136, 0) 72%)',
-      '#0b1020',
-    ].join(', '),
-  },
-}
 
 const readAutoUpdateRoutesOnStartup = () => {
   try {
@@ -702,31 +676,6 @@ const HomePage = () => {
         boxSizing: 'border-box',
         px: { xs: 2, md: 3 },
         py: { xs: 1.5, md: 2 },
-        bgcolor: isDark ? GLASS_BACKDROP.dark.base : GLASS_BACKDROP.light.base,
-        // Soft color fields behind the glass cards; light and dark cross-fade.
-        '&::before, &::after': {
-          content: '""',
-          position: 'fixed',
-          top: 0,
-          right: 0,
-          bottom: 0,
-          left: 0,
-          pointerEvents: 'none',
-          transition: 'opacity 320ms ease',
-        },
-        '&::before': {
-          zIndex: -2,
-          opacity: isDark ? 0 : 1,
-          background: GLASS_BACKDROP.light.fields,
-        },
-        '&::after': {
-          zIndex: -1,
-          opacity: isDark ? 1 : 0,
-          background: GLASS_BACKDROP.dark.fields,
-        },
-        [reducedMotion]: {
-          '&::before, &::after': { transition: 'none' },
-        },
       }}
     >
       <Stack
@@ -746,7 +695,6 @@ const HomePage = () => {
           onAbout={() => setAboutOpen(true)}
           onPreferences={() => setPreferencesOpen(true)}
           onOpenWechat={() => openSupport('wechat')}
-          onFeedback={() => openSupport('feedback')}
           updateAvailable={!!availableUpdate}
           connected={connectionEnabled}
         />
@@ -858,6 +806,7 @@ const HomePage = () => {
         open={supportMode !== null}
         mode={supportMode ?? lastSupportMode}
         onClose={() => setSupportMode(null)}
+        onReport={() => openSupport('feedback')}
         copyDiagnostics={copyDiagnostics}
       />
       <ConflictDialog
@@ -898,14 +847,12 @@ const PewPewHeader = ({
   onAbout,
   onPreferences,
   onOpenWechat,
-  onFeedback,
   updateAvailable,
   connected,
 }: {
   onAbout: () => void
   onPreferences: () => void
   onOpenWechat: () => void
-  onFeedback: () => void
   updateAvailable: boolean
   connected: boolean
 }) => {
@@ -1046,23 +993,6 @@ const PewPewHeader = ({
               {t('home.pewpew.header.wechat')}
             </Typography>
           </ButtonBase>
-        </Tooltip>
-
-        <Tooltip title={t('home.pewpew.header.feedbackHint')}>
-          <Button
-            variant="text"
-            startIcon={<RateReviewOutlined />}
-            onClick={onFeedback}
-            aria-label={t('home.pewpew.header.feedbackHint')}
-            sx={headerButtonSx}
-          >
-            <Box
-              component="span"
-              sx={{ display: { xs: 'none', sm: 'inline' } }}
-            >
-              {t('home.pewpew.header.feedback')}
-            </Box>
-          </Button>
         </Tooltip>
 
         <Tooltip title={t('home.pewpew.header.preferences')}>

@@ -1,5 +1,5 @@
-// Modified for PewPew 云 (October 2026): Windows service, pipe and state names
-// changed so PewPew no longer shares them with Clash Verge. See ../../README.md.
+// Modified for PewPew 云 (October 2026): Windows and macOS service, IPC and state
+// names changed so PewPew no longer shares them with Clash Verge. See ../../README.md.
 #[cfg(not(any(windows, target_os = "linux", target_os = "macos")))]
 fn main() {
     panic!("This program is not intended to run on this platform.");
@@ -14,13 +14,12 @@ fn main() -> Result<(), Error> {
 
     let debug = env::args().any(|arg| arg == "--debug");
 
-    let _ = uninstall_old_service();
     // 定义路径
     let bundle_path =
-        "/Library/PrivilegedHelperTools/io.github.clash-verge-rev.clash-verge-rev.service.bundle";
+        "/Library/PrivilegedHelperTools/com.pewpewcloud.client.service.bundle";
     let plist_file =
-        "/Library/LaunchDaemons/io.github.clash-verge-rev.clash-verge-rev.service.plist";
-    let service_id = "io.github.clash-verge-rev.clash-verge-rev.service";
+        "/Library/LaunchDaemons/com.pewpewcloud.client.service.plist";
+    let service_id = "com.pewpewcloud.client.service";
 
     // 停止并卸载服务
     let _ = run_command("launchctl", &["stop", service_id], debug);
@@ -104,36 +103,6 @@ fn main() -> anyhow::Result<()> {
 
     service.delete()?;
     println!("Service uninstalled successfully. Resource cleanup warnings can be ignored.");
-    Ok(())
-}
-
-#[cfg(target_os = "macos")]
-pub fn uninstall_old_service() -> Result<(), Error> {
-    use std::path::Path;
-
-    let target_binary_path = "/Library/PrivilegedHelperTools/io.github.clashverge.helper";
-    let plist_file = "/Library/LaunchDaemons/io.github.clashverge.helper.plist";
-
-    // Stop and unload service
-    run_command("launchctl", &["stop", "io.github.clashverge.helper"], false)?;
-    run_command("launchctl", &["bootout", "system", plist_file], false)?;
-    run_command(
-        "launchctl",
-        &["disable", "system/io.github.clashverge.helper"],
-        false,
-    )?;
-
-    // Remove files
-    if Path::new(plist_file).exists() {
-        std::fs::remove_file(plist_file)
-            .map_err(|e| anyhow::anyhow!("Failed to remove plist file: {}", e))?;
-    }
-
-    if Path::new(target_binary_path).exists() {
-        std::fs::remove_file(target_binary_path)
-            .map_err(|e| anyhow::anyhow!("Failed to remove service binary: {}", e))?;
-    }
-
     Ok(())
 }
 

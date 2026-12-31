@@ -1,6 +1,8 @@
 use crate::config::Config;
 use crate::core::{CoreManager, handle, sysopt};
 use crate::module::lightweight;
+#[cfg(target_os = "macos")]
+use crate::process::AsyncHandler;
 use crate::utils;
 use crate::utils::window_manager::WindowManager;
 use clash_verge_logging::{Type, logging};
@@ -42,6 +44,21 @@ pub async fn quit() {
 
     let app_handle = handle::Handle::app_handle();
     app_handle.exit(if cleanup_result { 0 } else { 1 });
+}
+
+/// The rest of a normal quit (TUN off, DNS restored, core stopped), for when
+/// macOS ends the app itself. The process is gone as soon as this returns, so
+/// it waits; the watchdog still ends the process if something is stuck.
+#[cfg(target_os = "macos")]
+pub fn finish_system_quit() {
+    logging!(info, Type::System, "系统直接结束应用，补做退出清理");
+    start_quit_watchdog();
+    utils::server::shutdown_embedded_server();
+    let cleaned = AsyncHandler::block_on(async {
+        Config::apply_all_and_save_file().await;
+        clean_async().await
+    });
+    logging!(info, Type::System, "退出清理完成: {cleaned}");
 }
 
 /// Ends the process if quitting stalls, so 退出 always works and never leaves
@@ -184,12 +201,7 @@ pub async fn clean_async() -> bool {
     // DNS恢复（仅macOS）
     let dns_task = tokio::task::spawn(async {
         #[cfg(target_os = "macos")]
-        match timeout(
-            Duration::from_millis(1000),
-            crate::utils::resolve::dns::restore_public_dns(),
-        )
-        .await
-        {
+        match timeout(Duration::from_millis(1000), crate::utils::resolve::dns::restore()).await {
             Ok(_) => {
                 logging!(info, Type::Window, "DNS设置已恢复");
                 true

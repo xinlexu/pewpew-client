@@ -3,6 +3,11 @@
 use std::sync::atomic::{AtomicUsize, Ordering};
 
 fn main() {
+    #[cfg(target_os = "macos")]
+    if app_lib::run_exit_watchdog() {
+        return;
+    }
+
     let default_parallelism = std::thread::available_parallelism().map(|n| n.get()).unwrap_or(1);
     let worker_limit = std::cmp::min(default_parallelism, 16);
     let blocking_limit = 4 * worker_limit;

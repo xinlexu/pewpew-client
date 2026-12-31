@@ -52,7 +52,8 @@ export const UpdateStatus = ({
   onOpenUpdate: () => void
 }) => {
   const { t } = useTranslation()
-  const { update, checked, checking, failed, check } = usePewPewUpdate()
+  const { update, checked, checking, failed, unsupported, check } =
+    usePewPewUpdate()
 
   const status = checking ? (
     <>
@@ -69,7 +70,13 @@ export const UpdateStatus = ({
   ) : failed ? (
     <>
       <ErrorOutlineRounded sx={{ fontSize: 17, color: 'warning.main' }} />
-      <span>{t('home.pewpew.update.failed')}</span>
+      <span>
+        {t(
+          unsupported
+            ? 'home.pewpew.update.unsupported'
+            : 'home.pewpew.update.failed',
+        )}
+      </span>
     </>
   ) : checked ? (
     <>
