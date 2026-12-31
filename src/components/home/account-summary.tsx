@@ -17,13 +17,11 @@ import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import {
-  iconTileSx,
   insetPanelSx,
   isLightTheme,
   pillButtonSx,
   sectionLabelSx,
   toneTextColor,
-  lineColor,
   ORANGE,
 } from '@/components/home/pewpew-ui'
 import {
@@ -119,7 +117,7 @@ export const AccountSummary = ({
       label: t('home.pewpew.account.remainingTraffic'),
       value: formatStatusValue(status.remainingTraffic),
       pending: status.remainingTraffic === PEWPEW_UNKNOWN_STATUS,
-      icon: <TravelExploreRounded sx={{ fontSize: 14 }} />,
+      icon: <TravelExploreRounded sx={{ fontSize: 16 }} />,
       tone: evaluation.dataExhausted
         ? 'error'
         : evaluation.dataLow
@@ -131,7 +129,7 @@ export const AccountSummary = ({
       label: t('home.pewpew.account.nextReset'),
       value: formatStatusValue(status.nextReset),
       pending: status.nextReset === PEWPEW_UNKNOWN_STATUS,
-      icon: <RestartAltRounded sx={{ fontSize: 14 }} />,
+      icon: <RestartAltRounded sx={{ fontSize: 16 }} />,
     },
     {
       key: 'expire',
@@ -142,7 +140,7 @@ export const AccountSummary = ({
         daysLeft !== null && daysLeft >= 0
           ? t('home.pewpew.account.daysLeft', { count: daysLeft })
           : undefined,
-      icon: <EventAvailableRounded sx={{ fontSize: 14 }} />,
+      icon: <EventAvailableRounded sx={{ fontSize: 16 }} />,
       tone: evaluation.expired
         ? 'error'
         : evaluation.expiringSoon
@@ -171,12 +169,15 @@ export const AccountSummary = ({
                 spacing={0.75}
                 sx={{ alignItems: 'center', minWidth: 0 }}
               >
-                <Box aria-hidden sx={iconTileSx(20)}>
+                <Box
+                  aria-hidden
+                  sx={{ display: 'flex', color: 'text.secondary' }}
+                >
                   {item.icon}
                 </Box>
                 <Typography
                   variant="caption"
-                  color="text.secondary"
+                  color="textSecondary"
                   noWrap
                   sx={{ fontWeight: 600 }}
                 >
@@ -206,7 +207,7 @@ export const AccountSummary = ({
                 </Typography>
               )}
               {item.caption && (
-                <Typography variant="caption" color="text.secondary">
+                <Typography variant="caption" color="textSecondary">
                   {item.caption}
                 </Typography>
               )}
@@ -228,11 +229,11 @@ export const AccountSummary = ({
                     : 'primary'
               }
               sx={(theme) => ({
-                height: 10,
-                boxSizing: 'border-box',
-                border: `1.5px solid ${lineColor(theme)}`,
+                height: 6,
                 borderRadius: 999,
-                bgcolor: isLightTheme(theme) ? '#ffffff' : '#4d392b',
+                bgcolor: isLightTheme(theme)
+                  ? '#f0dfc7'
+                  : 'rgba(255, 238, 218, 0.1)',
                 '& .MuiLinearProgress-bar': {
                   borderRadius: 999,
                   // Brand orange while usage is healthy; tone colors warn.
@@ -243,7 +244,7 @@ export const AccountSummary = ({
             />
             <Typography
               variant="caption"
-              color="text.secondary"
+              color="textSecondary"
               component="p"
               sx={{ mt: 0.5 }}
             >

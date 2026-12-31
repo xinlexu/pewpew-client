@@ -16,4 +16,5 @@ pub mod speed;
 pub mod tmpl;
 #[cfg(target_os = "macos")]
 pub mod tray_speed;
+pub mod window_frame;
 pub mod window_manager;

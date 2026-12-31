@@ -502,7 +502,7 @@ export const ProxyTunCard: FC<ProxyTunCardProps> = ({
         </ToggleButtonGroup>
         <Typography
           variant="caption"
-          color="text.secondary"
+          color="textSecondary"
           component="p"
           sx={{ mt: 0.75, lineHeight: 1.45 }}
         >

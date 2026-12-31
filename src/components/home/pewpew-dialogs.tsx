@@ -45,9 +45,8 @@ import {
   pillButtonSx,
   reducedMotion,
   segmentedControlSx,
-  INK,
   ORANGE,
-  solidEdge,
+  liftShadow,
   logoSx,
 } from '@/components/home/pewpew-ui'
 import { UpdateStatus } from '@/components/home/pewpew-update'
@@ -255,7 +254,7 @@ export const PreferencesDialog = ({
               />
               <Typography
                 variant="caption"
-                color="text.secondary"
+                color="textSecondary"
                 component="p"
                 sx={{ pt: 0.5, lineHeight: 1.5 }}
               >
@@ -369,7 +368,7 @@ const PreferenceSwitch = ({
         {description && (
           <Typography
             variant="caption"
-            color="text.secondary"
+            color="textSecondary"
             component="p"
             sx={{ lineHeight: 1.45 }}
           >
@@ -416,15 +415,14 @@ const pewpewSwitchSx = (theme: Theme) => ({
     width: 18,
     height: 18,
     bgcolor: '#fff',
-    border: `1.5px solid ${INK}`,
+    boxShadow: '0 1px 3px rgba(0, 0, 0, 0.3) !important',
     boxSizing: 'border-box',
   },
   '& .MuiSwitch-track': {
     borderRadius: 999,
     opacity: 1,
     boxSizing: 'border-box',
-    border: `1.5px solid ${isLightTheme(theme) ? '#b89873' : '#b08a66'}`,
-    bgcolor: isLightTheme(theme) ? '#eadac5' : '#4d392b',
+    bgcolor: isLightTheme(theme) ? '#dfcdb6' : '#4a4039',
   },
 })
 
@@ -473,7 +471,7 @@ export const AboutDialog = ({
                 {t('home.pewpew.about.clientName')}
               </Typography>
               {version && (
-                <Typography variant="body2" color="text.secondary">
+                <Typography variant="body2" color="textSecondary">
                   {t('home.pewpew.about.version', { version })}
                 </Typography>
               )}
@@ -482,7 +480,7 @@ export const AboutDialog = ({
 
           <UpdateStatus onOpenUpdate={onOpenUpdate} />
 
-          <Typography variant="body2" color="text.secondary">
+          <Typography variant="body2" color="textSecondary">
             {t('home.pewpew.about.description')}
           </Typography>
 
@@ -492,7 +490,7 @@ export const AboutDialog = ({
             <Typography variant="subtitle2" sx={{ fontWeight: 800, mb: 0.5 }}>
               {t('home.pewpew.about.licenseTitle')}
             </Typography>
-            <Typography variant="body2" color="text.secondary">
+            <Typography variant="body2" color="textSecondary">
               {t('home.pewpew.about.license')}
             </Typography>
           </Box>
@@ -647,8 +645,8 @@ export const SupportDialog = ({
               borderRadius: '20px',
               // Scanners need dark modules on white, in both themes.
               bgcolor: '#ffffff',
-              border: `2.5px solid ${lineColor(theme)}`,
-              boxShadow: solidEdge(theme, 4),
+              border: `2px solid ${lineColor(theme)}`,
+              boxShadow: liftShadow(theme, 4),
               animation: `${qrIn} 320ms cubic-bezier(0.2, 0.8, 0.2, 1) both`,
               [reducedMotion]: { animation: 'none' },
             })}
@@ -660,7 +658,7 @@ export const SupportDialog = ({
               sx={{ width: 196, height: 196, display: 'block' }}
             />
           </Box>
-          <Typography variant="body2" color="text.secondary">
+          <Typography variant="body2" color="textSecondary">
             {t('home.pewpew.support.scanHint')}
           </Typography>
           <Stack
@@ -693,7 +691,7 @@ export const SupportDialog = ({
             <Typography component="h3" sx={{ fontWeight: 800 }}>
               {t('home.pewpew.support.problem')}
             </Typography>
-            <Typography variant="body2" color="text.secondary">
+            <Typography variant="body2" color="textSecondary">
               {t('home.pewpew.support.problemHint')}
             </Typography>
             <CopyButton

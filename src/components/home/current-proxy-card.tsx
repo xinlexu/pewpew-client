@@ -403,7 +403,7 @@ export const CurrentProxyCard = ({
           aria-label={t('home.pewpew.connectionStatus.loading')}
         />
       ) : !currentProfile ? (
-        <Typography variant="body2" color="text.secondary" sx={{ py: 1.25 }}>
+        <Typography variant="body2" color="textSecondary" sx={{ py: 1.25 }}>
           {t('home.pewpew.connection.importFirst')}
         </Typography>
       ) : isCoreDataPending && options.length === 0 ? (
@@ -604,7 +604,7 @@ export const CurrentProxyCard = ({
               spacing={0.5}
               sx={{ alignItems: 'center', mt: 0.5 }}
             >
-              <Typography variant="caption" color="text.secondary">
+              <Typography variant="caption" color="textSecondary">
                 {t('home.pewpew.route.automatic')}
               </Typography>
               <Button

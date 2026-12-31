@@ -45,7 +45,6 @@ import {
   pillButtonSx,
   reducedMotion,
   surfaceSx,
-  ORANGE,
   logoSx,
 } from '@/components/home/pewpew-ui'
 import { UpdateDialog } from '@/components/home/pewpew-update'
@@ -84,6 +83,7 @@ import {
   isProxyPortOpen,
   switchProxyPort,
 } from '@/services/proxy-conflicts'
+import getSystem from '@/utils/get-system'
 import {
   PEWPEW_LAST_YAML_PROFILE_KEY,
   PEWPEW_UNKNOWN_STATUS,
@@ -92,6 +92,8 @@ import {
   extractPewPewSubscriptionStatus,
   resolvePewPewProxyGroup,
 } from '@/utils/pewpew-client'
+
+const OS = getSystem()
 
 const AUTO_UPDATE_ROUTES_ON_STARTUP_KEY = 'pewpew-auto-update-routes-on-startup'
 
@@ -635,7 +637,7 @@ const HomePage = () => {
       >
         {t('home.pewpew.account.contactSupport')}
       </Button>
-      <Typography variant="caption" color="text.secondary">
+      <Typography variant="caption" color="textSecondary">
         {t('home.pewpew.account.renewHint')}
       </Typography>
     </Stack>
@@ -653,8 +655,11 @@ const HomePage = () => {
         overflow: 'auto',
         overflowX: 'hidden',
         boxSizing: 'border-box',
+        display: 'flex',
+        flexDirection: 'column',
         px: { xs: 2, md: 3 },
-        py: { xs: 1.5, md: 2 },
+        pt: OS === 'linux' ? 2 : 0.5,
+        pb: { xs: 2, md: 3 },
       }}
     >
       <Stack
@@ -666,7 +671,11 @@ const HomePage = () => {
           width: '100%',
           maxWidth: 980,
           mx: 'auto',
-          pb: 3,
+          flex: 'none',
+          // The main card takes the spare height; a very tall window keeps the
+          // page together in the middle instead of stretching it further.
+          minHeight: 'min(100%, 780px)',
+          my: 'auto',
           boxSizing: 'border-box',
         }}
       >
@@ -684,7 +693,14 @@ const HomePage = () => {
             aria-label={t('home.pewpew.connectionStatus.title')}
             sx={[
               surfaceSx('primary'),
-              { px: { xs: 2, sm: 3 }, py: { xs: 2.5, sm: 2.75 } },
+              {
+                flex: '1 0 auto',
+                display: 'flex',
+                flexDirection: 'column',
+                justifyContent: 'center',
+                px: { xs: 2, sm: 3 },
+                py: { xs: 2.5, sm: 2.75 },
+              },
             ]}
           >
             {routeAlert && (
@@ -704,7 +720,7 @@ const HomePage = () => {
                   md: 'minmax(0, 1fr) minmax(0, 1fr)',
                 },
                 gap: { xs: 3, md: 4 },
-                alignItems: 'start',
+                alignItems: 'center',
               }}
             >
               <ProxyTunCard
@@ -844,7 +860,7 @@ const PewPewHeader = ({
     color: 'text.primary',
     '& .MuiButton-startIcon': { mr: { xs: 0, sm: 0.75 }, ml: { xs: 0 } },
     '&:hover': {
-      bgcolor: alpha(ORANGE, 0.22),
+      bgcolor: 'action.hover',
     },
   }
 
@@ -888,7 +904,7 @@ const PewPewHeader = ({
           </Typography>
           <Typography
             variant="body2"
-            color="text.secondary"
+            color="textSecondary"
             noWrap
             sx={{ mt: 0.25, fontWeight: 500, fontSize: { xs: 12.5, sm: 13.5 } }}
           >
@@ -922,11 +938,11 @@ const PewPewHeader = ({
                 color: 'text.primary',
                 bgcolor: {
                   xs: 'transparent',
-                  sm: light ? '#ffffff' : '#33241a',
+                  sm: light ? '#ffffff' : 'rgba(255, 238, 218, 0.05)',
                 },
                 border: {
                   xs: '2px solid transparent',
-                  sm: `2px solid ${lineColor(theme)}`,
+                  sm: `${light ? 1.5 : 1}px solid ${lineColor(theme)}`,
                 },
                 transition: 'background-color 160ms ease, transform 120ms ease',
                 '&:hover': {

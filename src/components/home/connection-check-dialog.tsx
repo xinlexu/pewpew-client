@@ -403,7 +403,7 @@ export const ConnectionCheckDialog = ({
         >
           <Typography
             variant="body2"
-            color="text.secondary"
+            color="textSecondary"
             sx={{ minWidth: 0, textAlign: 'right', overflowWrap: 'anywhere' }}
           >
             {value}
@@ -474,7 +474,7 @@ export const ConnectionCheckDialog = ({
       <DialogContent>
         <Typography
           variant="body2"
-          color="text.secondary"
+          color="textSecondary"
           sx={{ mb: 1.75, lineHeight: 1.5 }}
         >
           {t('home.pewpew.check.subtitle')}
@@ -528,7 +528,7 @@ export const ConnectionCheckDialog = ({
               }}
             >
               <CircularProgress size={18} thickness={5} />
-              <Typography variant="body2" color="text.secondary">
+              <Typography variant="body2" color="textSecondary">
                 {t('home.pewpew.compatibility.checking')}
               </Typography>
             </Stack>
@@ -686,7 +686,7 @@ export const ConnectionCheckDialog = ({
             ) : (
               <Typography
                 variant="body2"
-                color="text.secondary"
+                color="textSecondary"
                 sx={{ lineHeight: 1.5 }}
               >
                 {t('home.pewpew.check.networkSkipped')}

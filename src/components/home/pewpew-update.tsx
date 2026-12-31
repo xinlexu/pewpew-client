@@ -95,7 +95,7 @@ export const UpdateStatus = ({
         <Typography
           key={checking ? 'checking' : update ? 'update' : String(failed)}
           variant="body2"
-          color="text.secondary"
+          color="textSecondary"
           role="status"
           sx={{
             display: 'inline-flex',
@@ -243,7 +243,7 @@ export const UpdateDialog = ({
       </DialogTitle>
       <DialogContent>
         <Stack spacing={1.75}>
-          <Typography variant="body2" color="text.secondary">
+          <Typography variant="body2" color="textSecondary">
             {t('home.pewpew.update.current', {
               version: update.currentVersion,
             })}
@@ -288,7 +288,7 @@ export const UpdateDialog = ({
               />
               <Typography
                 variant="caption"
-                color="text.secondary"
+                color="textSecondary"
                 component="p"
                 sx={{ mt: 0.75 }}
               >
@@ -312,7 +312,7 @@ export const UpdateDialog = ({
           ) : (
             <Typography
               variant="caption"
-              color="text.secondary"
+              color="textSecondary"
               component="p"
               sx={{ lineHeight: 1.5 }}
             >

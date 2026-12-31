@@ -141,6 +141,7 @@ mod app_init {
             cmd::cancel_speed_test,
             cmd::get_sys_proxy,
             cmd::get_auto_proxy,
+            cmd::set_window_frame,
             cmd::open_app_dir,
             cmd::open_logs_dir,
             cmd::open_web_url,

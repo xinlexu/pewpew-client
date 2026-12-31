@@ -5,7 +5,7 @@ import {
   keyframes,
   type Theme,
 } from '@mui/material'
-import type { ReactNode } from 'react'
+import { type ReactNode, useId } from 'react'
 
 import {
   CORAL,
@@ -79,6 +79,7 @@ export const PowerButton = ({
   onClick,
 }: PowerButtonProps) => {
   const awake = tone === 'connected' || tone === 'warning'
+  const id = useId()
 
   return (
     <ButtonBase
@@ -104,6 +105,8 @@ export const PowerButton = ({
           outline: `2.5px solid ${brandColor(theme)} !important`,
           outlineOffset: '4px',
         },
+        // Ink on paper; on the dark card a darker gap keeps the shapes apart.
+        '--pp-outline': isLightTheme(theme) ? INK : '#120e0b',
         '& svg.pp-art': {
           display: 'block',
           width: '100%',
@@ -126,10 +129,20 @@ export const PowerButton = ({
           boxShadow: `0 1px 0 ${INK} !important`,
         },
         '& .pp-fur': {
-          fill: tone === 'unavailable' ? '#e3cfb8' : ORANGE,
-          transition: 'fill 240ms ease',
+          filter: tone === 'unavailable' ? 'saturate(0.3)' : 'none',
+          transition: 'filter 240ms ease',
         },
-        '& .pp-cloud': { fill: isLightTheme(theme) ? '#ffffff' : '#fbe9d3' },
+        '& .pp-outline': {
+          fill: 'var(--pp-outline)',
+          stroke: 'var(--pp-outline)',
+          strokeWidth: isLightTheme(theme) ? 108 : 84,
+        },
+        '& .pp-cloud-top': {
+          stopColor: isLightTheme(theme) ? '#ffffff' : '#fdf3e6',
+        },
+        '& .pp-cloud-base': {
+          stopColor: isLightTheme(theme) ? '#f6eadb' : '#e2d0bb',
+        },
         '& .pp-pill': {
           position: 'absolute',
           left: '50%',
@@ -165,9 +178,24 @@ export const PowerButton = ({
       })}
     >
       <svg className="pp-art" viewBox="58 160 1144 906" aria-hidden>
+        <defs>
+          <linearGradient id={`${id}fur`} x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stopColor="#ffc27d" />
+            <stop offset="0.7" stopColor="#fca54b" />
+          </linearGradient>
+          <linearGradient id={`${id}cloud`} x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0.25" className="pp-cloud-top" />
+            <stop offset="1" className="pp-cloud-base" />
+          </linearGradient>
+        </defs>
         <g className="pp-cat">
-          <path d={HEAD} fill={INK} strokeWidth="108" />
-          <path d={HEAD} className="pp-fur" stroke="none" />
+          <path d={HEAD} className="pp-outline" />
+          <path
+            d={HEAD}
+            className="pp-fur"
+            fill={`url(#${id}fur)`}
+            stroke="none"
+          />
           {awake ? (
             <>
               <circle cx="316" cy="527" r="32" fill={INK} stroke="none" />
@@ -186,8 +214,8 @@ export const PowerButton = ({
             />
           )}
         </g>
-        <path d={CLOUD} fill={INK} strokeWidth="108" />
-        <path d={CLOUD} className="pp-cloud" stroke="none" />
+        <path d={CLOUD} className="pp-outline" />
+        <path d={CLOUD} fill={`url(#${id}cloud)`} stroke="none" />
       </svg>
       <span className="pp-pill">
         {spinning ? (

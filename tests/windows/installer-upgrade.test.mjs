@@ -505,6 +505,147 @@ FunctionEnd
     'PASS: installing elsewhere goes on only once the services of the lost folder are gone',
   )
 
+  // Shortcuts get an icon file of their own: Explorer keeps showing the old icon
+  // of the program after an upgrade, even when its cache is rebuilt.
+  inOrder(
+    install,
+    [
+      'File "/oname=${PEWPEW_ICON}" "${INSTALLERICON}"',
+      'Call CreateOrUpdateStartMenuShortcut',
+      'Call PewPewUpdateShortcutIcons',
+    ],
+    'Shortcut icons are set once the shortcuts are there',
+  )
+  assert.ok(uninstall.includes('Delete "$INSTDIR\\${PEWPEW_ICON}"'))
+  // Tauri's macro writes the link again after creating it; it is only used where
+  // the result is checked.
+  assert.equal(template.split('!insertmacro SetLnkAppUserModelId').length, 2)
+  inOrder(
+    macro('PewPewCreateShortcut LNK'),
+    [
+      'CreateShortcut "${LNK}"',
+      '!insertmacro SetLnkAppUserModelId "${LNK}"',
+      '!insertmacro IsShortcutTarget "${LNK}"',
+      '${If} $0 <> 1',
+      'CreateShortcut "${LNK}"',
+    ],
+    'A new shortcut that was emptied is written again',
+  )
+  const comPrelude = (source) => `!include "Win\\COM.nsh"
+!define PEWPEW_ICON "pewpew-cat.ico"
+${source}
+`
+  const setIcon = macro('PewPewSetShortcutIcon LNK')
+  const target = '$INSTDIR\\${MAINBINARYNAME}.exe'
+  const newShortcut = async (name, program = target) => {
+    const file = path.join(work, `${name} 云客户端.lnk`)
+    const create = await build(`  StrCpy $INSTDIR "${escape(own)}"
+  SetOutPath "${escape(own)}"
+  CreateShortcut "${escape(file)}" "${program}" '--kept "two words"' "${program}" 3 SW_SHOWMINIMIZED ALT|CONTROL|F8 "kept description"
+  SetOutPath "${escape(work)}"`)
+    assert.equal(await run(create), 0)
+    return file
+  }
+  const setsIcon = async (file, source = setIcon) => {
+    const update = await build(
+      `  StrCpy $INSTDIR "${escape(own)}"
+  !insertmacro PewPewSetShortcutIcon "${escape(file)}"
+  SetErrorLevel 0`,
+      comPrelude(source),
+    )
+    assert.equal(await run(update), 0, 'Setup goes on whatever happens')
+  }
+
+  // The working path: read everything back through the shell.
+  // Exit codes: 0 only the icon changed, otherwise the property that is wrong.
+  const working = await newShortcut('working')
+  await setsIcon(working)
+  const properties = await build(
+    `  StrCpy $INSTDIR "${escape(own)}"
+  !insertmacro ComHlpr_CreateInProcInstance \${CLSID_ShellLink} \${IID_IShellLink} r0 ""
+  \${IUnknown::QueryInterface} $0 '("\${IID_IPersistFile}",.r1)'
+  \${IPersistFile::Load} $1 '("${escape(working)}", 0).r2'
+  SetErrorLevel 0
+  \${If} $2 != 0
+    SetErrorLevel 60
+  \${EndIf}
+  \${IShellLink::GetPath} $0 '(.r3, 260, 0, 4)'
+  \${If} $3 != "$INSTDIR\\\${MAINBINARYNAME}.exe"
+    SetErrorLevel 61
+  \${EndIf}
+  \${IShellLink::GetArguments} $0 '(.r3, 260)'
+  \${If} $3 != '--kept "two words"'
+    SetErrorLevel 62
+  \${EndIf}
+  \${IShellLink::GetWorkingDirectory} $0 '(.r3, 260)'
+  \${If} $3 != "$INSTDIR"
+    SetErrorLevel 63
+  \${EndIf}
+  \${IShellLink::GetDescription} $0 '(.r3, 260)'
+  \${If} $3 != "kept description"
+    SetErrorLevel 64
+  \${EndIf}
+  \${IShellLink::GetIconLocation} $0 '(.r3, 260, .r4)'
+  \${If} $3 != "$INSTDIR\\\${PEWPEW_ICON}"
+  \${OrIf} $4 != 0
+    SetErrorLevel 65
+  \${EndIf}
+  \${IUnknown::Release} $1 ""
+  \${IUnknown::Release} $0 ""`,
+    comPrelude(''),
+  )
+  assert.equal(await run(properties), 0, 'Only the icon changes')
+
+  // Every failure leaves the file byte for byte as it was.
+  const untouched = async (name, source, program) => {
+    const file = await newShortcut(name, program)
+    const before = await readFile(file)
+    await setsIcon(file, source)
+    assert.deepEqual(await readFile(file), before, `${name}: file unchanged`)
+  }
+  const replaceCall = (method, change) => {
+    const call = new RegExp(`^ *\\$\\{${method}\\} .*$`, 'm')
+    assert.match(setIcon, call)
+    return setIcon.replace(call, change)
+  }
+  // Another program holds the file only while it is read; saving would work again.
+  const locked = replaceCall(
+    'IPersistFile::Load',
+    (
+      call,
+    ) => `  System::Call 'kernel32::CreateFileW(w "\${LNK}", i 0x80000000, i 0, p 0, i 3, i 0, p 0)p.r9'
+  \${If} $9 P= -1
+    SetErrorLevel 66
+    Quit
+  \${EndIf}
+${call}
+  System::Call 'kernel32::CloseHandle(p r9)'`,
+  )
+  await untouched('locked while read', locked)
+  await untouched(
+    'target unreadable',
+    replaceCall('IShellLink::GetPath', () => '  StrCpy $2 -2147467259'),
+  )
+  await untouched(
+    'icon refused',
+    replaceCall('IShellLink::SetIconLocation', () => '  StrCpy $2 -2147467259'),
+  )
+  await untouched(
+    'other program',
+    setIcon,
+    escape(path.join(other, 'other.exe')),
+  )
+  const broken = path.join(work, 'broken.lnk')
+  await writeFile(broken, 'not a shortcut')
+  await setsIcon(broken)
+  assert.equal(await readFile(broken, 'utf8'), 'not a shortcut')
+  const missing = path.join(work, 'missing.lnk')
+  await setsIcon(missing)
+  await assert.rejects(access(missing))
+  console.log(
+    'PASS: a shortcut only gets a new icon; one that cannot be read or belongs elsewhere is not written',
+  )
+
   const plainOut = path.join(work, 'plain.txt')
   const samples = [
     '"C:\\A B\\svc.exe"',

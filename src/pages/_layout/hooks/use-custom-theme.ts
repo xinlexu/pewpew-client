@@ -13,14 +13,16 @@ import {
   MINT,
   ORANGE,
   YELLOW,
-  insetColor,
-  lineColor,
+  isLightTheme,
   softLineColor,
-  solidEdge,
+  liftShadow,
+  raisedColor,
 } from '@/components/home/pewpew-ui'
 import { useVerge } from '@/hooks/use-verge'
 import { defaultDarkTheme, defaultTheme } from '@/pages/_theme'
+import { setWindowFrame } from '@/services/cmds'
 import { useSetThemeMode, useThemeMode } from '@/services/states'
+import getSystem from '@/utils/get-system'
 
 // Sentence-case labels, and filled buttons that look like the stickers on the
 // PewPew price list: ink outline, solid lower edge, pressed flat on click.
@@ -32,13 +34,20 @@ const PEWPEW_COMPONENTS = {
         color: INK,
         backgroundColor: ORANGE,
         border: `2px solid ${INK}`,
-        boxShadow: solidEdge(theme, 3),
+        boxShadow: liftShadow(theme, 3),
         transition: 'background-color 160ms ease, transform 80ms ease',
         '&:hover': { backgroundColor: '#ffbe78' },
         '&:active': {
           transform: 'translateY(2px)',
-          boxShadow: solidEdge(theme, 1),
+          boxShadow: liftShadow(theme, 1),
         },
+        // Ink outlines vanish in the dark; light on the edges shapes it there.
+        ...(!isLightTheme(theme) && {
+          border: 0,
+          boxShadow:
+            'inset 0 1px 0 rgba(255, 246, 232, 0.55), inset 0 -2px 0 rgba(140, 66, 8, 0.32), 0 2px 8px rgba(0, 0, 0, 0.35) !important',
+          '&:active': { transform: 'translateY(1px)' },
+        }),
         '&.Mui-disabled': {
           color: alpha(theme.palette.text.primary, 0.45),
           backgroundColor: alpha(ORANGE, 0.25),
@@ -47,15 +56,24 @@ const PEWPEW_COMPONENTS = {
       }),
       outlined: ({ theme }: { theme: MuiTheme }) => ({
         color: theme.palette.text.primary,
-        border: `2px solid ${lineColor(theme)}`,
-        backgroundColor: insetColor(theme),
-        '&:hover': {
-          border: `2px solid ${lineColor(theme)}`,
-          backgroundColor: alpha(ORANGE, 0.3),
-        },
-        '&.Mui-disabled': {
-          border: `2px solid ${softLineColor(theme)}`,
-        },
+        ...(isLightTheme(theme)
+          ? {
+              border: `1.5px solid ${INK}`,
+              backgroundColor: '#ffffff',
+              '&:hover': {
+                border: `1.5px solid ${INK}`,
+                backgroundColor: '#fff0dc',
+              },
+            }
+          : {
+              border: `1px solid ${softLineColor(theme)}`,
+              backgroundColor: 'rgba(255, 238, 218, 0.05)',
+              '&:hover': {
+                border: `1px solid ${softLineColor(theme)}`,
+                backgroundColor: 'rgba(255, 238, 218, 0.1)',
+              },
+            }),
+        '&.Mui-disabled': { borderColor: softLineColor(theme) },
       }),
     },
   },
@@ -67,24 +85,45 @@ const PEWPEW_COMPONENTS = {
     styleOverrides: {
       root: ({ theme }: { theme: MuiTheme }) => ({
         borderRadius: 14,
-        // Toasts float over the page; give them the sticker outline.
+        // Toasts float over the page: coloured stickers on paper; in the dark a
+        // raised surface where only the icon carries the colour.
         '&.MuiAlert-filled': {
-          color: INK,
-          border: `2px solid ${INK}`,
-          boxShadow: solidEdge(theme, 3),
-          '& .MuiAlert-icon': { color: INK },
+          fontWeight: 600,
+          color: theme.palette.text.primary,
+          boxShadow: liftShadow(theme, 3),
+          ...(isLightTheme(theme)
+            ? {
+                border: `2px solid ${INK}`,
+                '& .MuiAlert-icon': { color: INK },
+                '&.MuiAlert-colorSuccess': { backgroundColor: MINT },
+                '&.MuiAlert-colorInfo': { backgroundColor: '#ffffff' },
+                '&.MuiAlert-colorWarning': { backgroundColor: YELLOW },
+                '&.MuiAlert-colorError': { backgroundColor: CORAL },
+              }
+            : {
+                border: `1px solid ${softLineColor(theme)}`,
+                backgroundColor: raisedColor(theme),
+                '&.MuiAlert-colorSuccess .MuiAlert-icon': {
+                  color: theme.palette.success.main,
+                },
+                '&.MuiAlert-colorInfo .MuiAlert-icon': {
+                  color: theme.palette.info.main,
+                },
+                '&.MuiAlert-colorWarning .MuiAlert-icon': {
+                  color: theme.palette.warning.main,
+                },
+                '&.MuiAlert-colorError .MuiAlert-icon': {
+                  color: theme.palette.error.main,
+                },
+              }),
         },
-        '&.MuiAlert-filledSuccess': { backgroundColor: MINT },
-        '&.MuiAlert-filledInfo': { backgroundColor: '#ffffff' },
-        '&.MuiAlert-filledWarning': { backgroundColor: YELLOW },
-        '&.MuiAlert-filledError': { backgroundColor: CORAL },
       }),
     },
   },
   MuiTooltip: {
     styleOverrides: {
       tooltip: {
-        backgroundColor: INK,
+        backgroundColor: '#3a2e25',
         color: '#fff3e3',
         borderRadius: 8,
         fontSize: 12,
@@ -99,23 +138,23 @@ const globalStyles = (dark: boolean) => `
   ::-webkit-scrollbar {
     width: 8px;
     height: 8px;
-    background-color: ${dark ? '#261A12' : '#F6E6D0'};
+    background-color: ${dark ? '#1A1613' : '#F6E6D0'};
   }
   ::-webkit-scrollbar-thumb {
-    background-color: ${dark ? '#755940' : '#D9BF9F'};
+    background-color: ${dark ? '#4A4039' : '#DCC6AA'};
     border-radius: 4px;
   }
   ::-webkit-scrollbar-thumb:hover {
-    background-color: ${dark ? '#94704F' : '#C5A783'};
+    background-color: ${dark ? '#62564D' : '#C5A783'};
   }
   body {
     background-color: var(--background-color);
   }
   .MuiPaper-root {
-    border-color: ${dark ? '#755940' : '#DCC3A4'} !important;
+    border-color: ${dark ? '#3A322C' : '#E3CFB4'} !important;
   }
   .MuiDialog-paper {
-    background-color: ${dark ? '#3E2D21' : '#FFFFFF'} !important;
+    background-color: ${dark ? '#2A231E' : '#FFFFFF'} !important;
   }
   * {
     outline: none !important;
@@ -132,7 +171,7 @@ const applyGlobalStyles = (theme: MuiTheme) => {
       : 'rgba(0, 0, 0, 0.06)',
     '--background-color': theme.palette.background.default,
     '--selection-color': dark ? INK : '#ffffff',
-    '--scroller-color': dark ? '#755940' : '#D9BF9F',
+    '--scroller-color': dark ? '#4A4039' : '#DCC6AA',
     '--primary-main': primary,
     '--background-color-alpha': alpha(primary, 0.1),
   }
@@ -181,6 +220,13 @@ export const useCustomTheme = () => {
       listener.then((unlisten) => unlisten?.()).catch(report)
     }
   }, [themeMode, setMode])
+
+  useEffect(() => {
+    if (getSystem() !== 'windows') return
+    setWindowFrame(mode === 'dark').catch((error) =>
+      console.error('[theme] Failed to color the window frame:', error),
+    )
+  }, [mode])
 
   return useMemo(() => {
     const colors = mode === 'dark' ? defaultDarkTheme : defaultTheme

@@ -823,7 +823,7 @@ export const HomeProfileCard = ({
               </Typography>
               <Typography
                 variant="body2"
-                color="text.secondary"
+                color="textSecondary"
                 sx={{ mt: 0.75 }}
               >
                 {t('home.pewpew.onboarding.description')}
@@ -834,7 +834,7 @@ export const HomeProfileCard = ({
           {importForm}
 
           {statusText && (
-            <Typography variant="body2" color="text.secondary" role="status">
+            <Typography variant="body2" color="textSecondary" role="status">
               {statusText}
             </Typography>
           )}
@@ -880,7 +880,7 @@ export const HomeProfileCard = ({
               </Typography>
               <Typography
                 variant="body2"
-                color="text.secondary"
+                color="textSecondary"
                 role="status"
                 sx={{ overflowWrap: 'anywhere' }}
               >

@@ -1116,6 +1116,85 @@ FunctionEnd
 !insertmacro PewPewPrepareFiles ""
 !insertmacro PewPewPrepareFiles "un."
 
+; Explorer caches icons by file, and rebuilding its cache does not reliably bring a
+; changed one back. Shortcuts therefore point at an icon file of their own. Give
+; the file a new name whenever the icon changes, then there is nothing to go stale.
+!define PEWPEW_ICON "pewpew-cat.ico"
+
+; Changes the icon of a shortcut to this program and nothing else. Saving a link
+; that could not be read would wipe its target and arguments, so every step has to
+; succeed first; the file is then left as it is and setup goes on. Checking the
+; target on the same object also leaves out missing and foreign shortcuts.
+; Modifies $0 (link), $1 (its file), $2 (result, 0 is success) and $3 (target).
+!macro PewPewSetShortcutIcon LNK
+  StrCpy $0 0
+  StrCpy $1 0
+  !insertmacro ComHlpr_CreateInProcInstance ${CLSID_ShellLink} ${IID_IShellLink} r0 ""
+  ${If} $0 P<> 0
+    ${IUnknown::QueryInterface} $0 '("${IID_IPersistFile}",.r1)'
+    ${If} $1 P<> 0
+      StrCpy $2 "not called"
+      StrCpy $3 ""
+      ${IPersistFile::Load} $1 '("${LNK}", ${STGM_READ}).r2'
+      ${If} $2 == 0
+        StrCpy $2 "not called"
+        ${IShellLink::GetPath} $0 '(.r3, 260, 0, 4).r2'
+      ${EndIf}
+      ${If} $2 == 0
+      ${AndIf} $3 == "$INSTDIR\${MAINBINARYNAME}.exe"
+        StrCpy $2 "not called"
+        ${IShellLink::SetIconLocation} $0 '("$INSTDIR\${PEWPEW_ICON}", 0).r2'
+        ${If} $2 == 0
+          StrCpy $2 "not called"
+          ${IPersistFile::Save} $1 '("${LNK}", 1).r2'
+        ${EndIf}
+        ${If} $2 == 0
+          ; SHCNE_UPDATEITEM with SHCNF_PATHW | SHCNF_FLUSHNOWAIT: never waits for Explorer.
+          System::Call 'shell32::SHChangeNotify(i 0x2000, i 0x3005, w "${LNK}", p 0)'
+        ${Else}
+          !insertmacro PewPewLog "shortcut icon not set ($2): ${LNK}"
+        ${EndIf}
+      ${Else}
+        !insertmacro PewPewLog "shortcut left alone ($2): ${LNK}"
+      ${EndIf}
+      ${IUnknown::Release} $1 ""
+    ${EndIf}
+    ${IUnknown::Release} $0 ""
+  ${EndIf}
+!macroend
+
+; Creates a shortcut with that icon. Tauri's SetLnkAppUserModelId saves the link even
+; when it could not read it first; if that emptied the new shortcut, write it again.
+!macro PewPewCreateShortcut LNK
+  CreateShortcut "${LNK}" "$INSTDIR\${MAINBINARYNAME}.exe" "" "$INSTDIR\${PEWPEW_ICON}" 0
+  !insertmacro SetLnkAppUserModelId "${LNK}"
+  !insertmacro IsShortcutTarget "${LNK}" "$INSTDIR\${MAINBINARYNAME}.exe"
+  Pop $0
+  ${If} $0 <> 1
+    !insertmacro PewPewLog "shortcut written again: ${LNK}"
+    CreateShortcut "${LNK}" "$INSTDIR\${MAINBINARYNAME}.exe" "" "$INSTDIR\${PEWPEW_ICON}" 0
+  ${EndIf}
+  System::Call 'shell32::SHChangeNotify(i 0x2000, i 0x3005, w "${LNK}", p 0)'
+!macroend
+
+; Updates the shortcuts that are there, also after an in-app update, which leaves
+; them alone otherwise. A shortcut the user removed is not brought back.
+Function PewPewUpdateShortcutIcons
+  Push $0
+  Push $1
+  Push $2
+  Push $3
+  !insertmacro PewPewSetShortcutIcon "$DESKTOP\${PRODUCTNAME}.lnk"
+  !insertmacro PewPewSetShortcutIcon "$SMPROGRAMS\${PRODUCTNAME}.lnk"
+  ${If} $AppStartMenuFolder != ""
+    !insertmacro PewPewSetShortcutIcon "$SMPROGRAMS\$AppStartMenuFolder\${PRODUCTNAME}.lnk"
+  ${EndIf}
+  Pop $3
+  Pop $2
+  Pop $1
+  Pop $0
+FunctionEnd
+
 ; Records a service that is still registered from $INSTDIR. A service that is only
 ; marked for deletion keeps its key until every handle to it is closed.
 !macro PewPewCheckServiceGone NAME
@@ -1397,6 +1476,11 @@ Section Install
   !insertmacro PewPewLog "copying the main program"
   File "${MAINBINARYSRCPATH}"
 
+  ; Icon of the shortcuts. Explorer may be reading it; keep the old copy then.
+  SetOverwrite try
+  File "/oname=${PEWPEW_ICON}" "${INSTALLERICON}"
+  SetOverwrite on
+
   ; Copy resources
   !insertmacro PewPewLog "copying resources"
   {{#each resources_dirs}}
@@ -1469,7 +1553,7 @@ Section Install
 
   ; Registry information for add/remove programs
   WriteRegStr SHCTX "${UNINSTKEY}" "DisplayName" "${PRODUCTNAME}"
-  WriteRegStr SHCTX "${UNINSTKEY}" "DisplayIcon" "$\"$INSTDIR\${MAINBINARYNAME}.exe$\""
+  WriteRegStr SHCTX "${UNINSTKEY}" "DisplayIcon" "$\"$INSTDIR\${PEWPEW_ICON}$\""
   WriteRegStr SHCTX "${UNINSTKEY}" "DisplayVersion" "${VERSION}"
   WriteRegStr SHCTX "${UNINSTKEY}" "Publisher" "${MANUFACTURER}"
   WriteRegStr SHCTX "${UNINSTKEY}" "InstallLocation" "$\"$INSTDIR$\""
@@ -1506,8 +1590,7 @@ Section Install
     !insertmacro NSIS_HOOK_POSTINSTALL
   !endif
 
-  ; Windows keeps the old icon for a path it has seen before.
-  ${RefreshShellIcons}
+  Call PewPewUpdateShortcutIcons
 
   !insertmacro PewPewLog "install section finished"
 
@@ -1617,6 +1700,7 @@ Section Uninstall
 
   ; Delete uninstaller
   Delete "$INSTDIR\uninstall.exe"
+  Delete "$INSTDIR\${PEWPEW_ICON}"
   !insertmacro PewPewLog "program files removed"
 
   {{#each resources_ancestors}}
@@ -1753,11 +1837,9 @@ Function CreateOrUpdateStartMenuShortcut
 
   !if "${STARTMENUFOLDER}" != ""
     CreateDirectory "$SMPROGRAMS\$AppStartMenuFolder"
-    CreateShortcut "$SMPROGRAMS\$AppStartMenuFolder\${PRODUCTNAME}.lnk" "$INSTDIR\${MAINBINARYNAME}.exe"
-    !insertmacro SetLnkAppUserModelId "$SMPROGRAMS\$AppStartMenuFolder\${PRODUCTNAME}.lnk"
+    !insertmacro PewPewCreateShortcut "$SMPROGRAMS\$AppStartMenuFolder\${PRODUCTNAME}.lnk"
   !else
-    CreateShortcut "$SMPROGRAMS\${PRODUCTNAME}.lnk" "$INSTDIR\${MAINBINARYNAME}.exe"
-    !insertmacro SetLnkAppUserModelId "$SMPROGRAMS\${PRODUCTNAME}.lnk"
+    !insertmacro PewPewCreateShortcut "$SMPROGRAMS\${PRODUCTNAME}.lnk"
   !endif
 FunctionEnd
 
@@ -1780,6 +1862,5 @@ Function CreateOrUpdateDesktopShortcut
     ${EndIf}
   ${EndIf}
 
-  CreateShortcut "$DESKTOP\${PRODUCTNAME}.lnk" "$INSTDIR\${MAINBINARYNAME}.exe"
-  !insertmacro SetLnkAppUserModelId "$DESKTOP\${PRODUCTNAME}.lnk"
+  !insertmacro PewPewCreateShortcut "$DESKTOP\${PRODUCTNAME}.lnk"
 FunctionEnd

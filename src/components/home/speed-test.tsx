@@ -264,7 +264,7 @@ export const SpeedTestDialog = ({
           {routeName && (
             <Typography
               variant="body2"
-              color="text.secondary"
+              color="textSecondary"
               sx={{ alignSelf: 'stretch', overflowWrap: 'anywhere' }}
             >
               {routeName}
@@ -281,7 +281,7 @@ export const SpeedTestDialog = ({
               />
               <Typography
                 variant="caption"
-                color="text.secondary"
+                color="textSecondary"
                 component="p"
                 sx={{ mt: 0.75, textAlign: 'center' }}
               >
@@ -341,7 +341,7 @@ export const SpeedTestDialog = ({
           )}
           <Typography
             variant="caption"
-            color="text.secondary"
+            color="textSecondary"
             component="p"
             sx={{ alignSelf: 'stretch', lineHeight: 1.5 }}
           >

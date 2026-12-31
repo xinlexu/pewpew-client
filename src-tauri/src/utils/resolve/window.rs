@@ -3,13 +3,17 @@ use tauri::utils::config::Color;
 use tauri::webview::PageLoadEvent;
 use tauri::{Theme, WebviewWindow};
 
-use crate::{config::Config, core::handle, utils::resolve::window_script::build_window_initial_script};
+use crate::{
+    config::Config,
+    core::handle,
+    utils::{resolve::window_script::build_window_initial_script, window_frame},
+};
 use clash_verge_logging::{Type, logging_error};
 
-const DARK_BACKGROUND_COLOR: Color = Color(25, 15, 9, 255); // #190F09
-const LIGHT_BACKGROUND_COLOR: Color = Color(254, 243, 226, 255); // #FEF3E2
-const DARK_BACKGROUND_HEX: &str = "#190F09";
-const LIGHT_BACKGROUND_HEX: &str = "#FEF3E2";
+const DARK_BACKGROUND_COLOR: Color = Color(19, 16, 14, 255); // #13100E
+const LIGHT_BACKGROUND_COLOR: Color = Color(253, 243, 228, 255); // #FDF3E4
+const DARK_BACKGROUND_HEX: &str = "#13100E";
+const LIGHT_BACKGROUND_HEX: &str = "#FDF3E4";
 
 // 定义默认窗口尺寸常量
 const DEFAULT_WIDTH: f64 = 940.0;
@@ -97,6 +101,7 @@ pub async fn build_new_window() -> Result<WebviewWindow, String> {
     match builder.build() {
         Ok(window) => {
             logging_error!(Type::Window, window.set_background_color(Some(background_color)));
+            window_frame::apply(&window, prefers_dark_background);
             Ok(window)
         }
         Err(e) => Err(e.to_string()),

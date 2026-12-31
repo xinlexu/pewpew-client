@@ -116,7 +116,7 @@ export const ClashModeCard = ({ disabled = false }: ClashModeCardProps) => {
         shownMode && (
           <Typography
             variant="caption"
-            color="text.secondary"
+            color="textSecondary"
             component="p"
             sx={{ mt: 0.75, lineHeight: 1.45 }}
           >

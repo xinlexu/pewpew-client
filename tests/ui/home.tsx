@@ -306,6 +306,8 @@ mockIPC(
         if (params.has('installFails')) throw new Error('installer cancelled')
         // The real client exits here.
         return null
+      case 'set_window_frame':
+        return null
       case 'get_app_uptime':
         return 120000
       case 'is_service_available':

@@ -261,3 +261,8 @@ export async function runSpeedTest(
 export async function cancelSpeedTest() {
   return invoke<void>('cancel_speed_test')
 }
+
+// Colors the title bar and border that Windows draws around the page.
+export async function setWindowFrame(dark: boolean) {
+  return invoke<void>('set_window_frame', { dark })
+}

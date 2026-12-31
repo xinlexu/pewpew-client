@@ -1,8 +1,10 @@
 import { alpha, keyframes, type Theme } from '@mui/material'
 import { writeText } from '@tauri-apps/plugin-clipboard-manager'
 
-// PewPew look, taken from the cat-in-a-cloud logo and the price list: cream
-// paper, dark brown ink outlines with a solid lower edge, and an orange accent.
+// PewPew look, taken from the cat-in-a-cloud logo and the price list. Light is
+// the price list itself: cream paper, ink outlines with a solid lower edge.
+// Dark builds the same layout from tone instead: a warm, barely tinted grey that
+// gets lighter with every level, faint lines, and orange only where it matters.
 export const INK = '#3a2517'
 export const ORANGE = '#fead59'
 export const YELLOW = '#ffdc85'
@@ -18,78 +20,86 @@ export const isLightTheme = (theme: Theme) => theme.palette.mode === 'light'
 // Accent for text and icons; plain orange is too light to read on white.
 export const brandColor = (theme: Theme) => theme.palette.primary.main
 
-// Outline of the main surfaces and buttons. Ink disappears on the dark theme,
-// so the line is lighter than the card there.
-export const lineColor = (theme: Theme) =>
-  isLightTheme(theme) ? INK : '#94704f'
+// Cream at low opacity; every line and highlight on the dark theme.
+const glow = (opacity: number) => `rgba(255, 238, 218, ${opacity})`
 
-// Quiet outline for what sits inside a card or comes second.
+// Outline of the main surfaces and buttons.
+export const lineColor = (theme: Theme) =>
+  isLightTheme(theme) ? INK : glow(0.1)
+
+// Quiet outline for controls inside a card.
 export const softLineColor = (theme: Theme) =>
-  isLightTheme(theme) ? '#dcc3a4' : '#755940'
+  isLightTheme(theme) ? '#e3cfb4' : glow(0.12)
 
 export const hairlineColor = (theme: Theme) =>
-  isLightTheme(theme) ? '#ecdcc6' : '#574232'
+  isLightTheme(theme) ? '#f0e3d0' : glow(0.07)
 
 const cardColor = (theme: Theme) =>
-  isLightTheme(theme) ? '#ffffff' : '#33241a'
+  isLightTheme(theme) ? '#ffffff' : '#211b17'
 
 // Dialogs and menus sit one step above the cards.
-const raisedColor = (theme: Theme) =>
-  isLightTheme(theme) ? '#ffffff' : '#3e2d21'
+export const raisedColor = (theme: Theme) =>
+  isLightTheme(theme) ? '#ffffff' : '#2a231e'
 
-// Tinted fill for tracks and panels inside a card.
+// Fill for tracks and panels inside a card.
 export const insetColor = (theme: Theme) =>
-  isLightTheme(theme) ? '#fff6e9' : '#261a12'
+  isLightTheme(theme) ? '#fcf5ea' : '#191411'
 
 // Secondary copy that sits close to a headline (status detail, values).
 export const strongMutedColor = (theme: Theme) =>
-  isLightTheme(theme) ? '#5f4636' : '#e6d3c0'
+  isLightTheme(theme) ? '#5f4636' : '#d3c5b8'
 
-// The solid lower edge. The global theme resets `box-shadow` and `outline`
-// with `!important`, so PewPew surfaces opt back in explicitly.
-export const solidEdge = (theme: Theme, height: number) =>
-  `0 ${height}px 0 ${lineColor(theme)} !important`
+// Lifts a surface: a solid lower edge on paper, a lit upper edge and a soft
+// shadow in the dark. The global theme resets `box-shadow` and `outline` with
+// `!important`, so PewPew surfaces opt back in explicitly.
+export const liftShadow = (theme: Theme, height: number) =>
+  isLightTheme(theme)
+    ? `0 ${height}px 0 ${INK} !important`
+    : `inset 0 1px 0 ${glow(0.06)}, 0 ${height * 2}px ${height * 7}px rgba(0, 0, 0, 0.34) !important`
 
 export const surfaceSx =
   (variant: 'primary' | 'secondary' = 'secondary') =>
-  (theme: Theme) => ({
-    position: 'relative' as const,
-    boxSizing: 'border-box' as const,
-    ...(variant === 'primary'
-      ? {
-          borderRadius: '24px',
-          bgcolor: cardColor(theme),
-          border: `2.5px solid ${lineColor(theme)}`,
-          boxShadow: solidEdge(theme, 5),
-        }
-      : {
-          borderRadius: '20px',
-          bgcolor: isLightTheme(theme) ? '#fffaf2' : '#2a1d15',
-          border: `1.5px solid ${softLineColor(theme)}`,
-        }),
-  })
+  (theme: Theme) => {
+    const light = isLightTheme(theme)
+    return {
+      position: 'relative' as const,
+      boxSizing: 'border-box' as const,
+      ...(variant === 'primary'
+        ? {
+            borderRadius: '24px',
+            bgcolor: cardColor(theme),
+            border: `${light ? 2 : 1}px solid ${lineColor(theme)}`,
+            boxShadow: liftShadow(theme, 4),
+          }
+        : {
+            borderRadius: '20px',
+            bgcolor: light ? '#fffbf5' : '#1b1613',
+            border: `1px solid ${light ? softLineColor(theme) : hairlineColor(theme)}`,
+          }),
+    }
+  }
 
-// Panel nested inside a card (account summary).
+// Panel nested inside a card (account summary). Tone alone sets it apart.
 export const insetPanelSx = (theme: Theme) => ({
   borderRadius: '16px',
   bgcolor: insetColor(theme),
-  border: `1.5px solid ${hairlineColor(theme)}`,
 })
 
 // Outlined input root (route select, subscription link).
 export const fieldSx = (theme: Theme) => ({
   borderRadius: '14px',
-  bgcolor: isLightTheme(theme) ? '#ffffff' : '#261a12',
+  bgcolor: isLightTheme(theme) ? '#ffffff' : '#191411',
+  transition: 'background-color 160ms ease',
   '& .MuiOutlinedInput-notchedOutline': {
-    borderWidth: '1.5px',
+    borderWidth: '1px',
     borderColor: softLineColor(theme),
     transition: 'border-color 160ms ease',
   },
   '&:hover:not(.Mui-disabled):not(.Mui-focused) .MuiOutlinedInput-notchedOutline':
-    { borderColor: brandColor(theme) },
+    { borderColor: isLightTheme(theme) ? '#c9ab85' : glow(0.24) },
   '&.Mui-focused .MuiOutlinedInput-notchedOutline': {
     borderColor: brandColor(theme),
-    borderWidth: '2px',
+    borderWidth: '1.5px',
   },
 })
 
@@ -99,16 +109,16 @@ export const menuPaperSx = (theme: Theme) => ({
   borderRadius: '16px',
   backgroundImage: 'none',
   bgcolor: raisedColor(theme),
-  border: '2px solid',
+  border: `${isLightTheme(theme) ? 2 : 1}px solid`,
   // The global theme forces paper border colors with !important.
   '&.MuiPaper-root': { borderColor: `${lineColor(theme)} !important` },
-  boxShadow: solidEdge(theme, 4),
+  boxShadow: liftShadow(theme, 4),
   '& .MuiMenuItem-root': {
     mx: 0.75,
     borderRadius: '10px',
   },
   '& .MuiMenuItem-root.Mui-selected': {
-    bgcolor: alpha(ORANGE, isLightTheme(theme) ? 0.28 : 0.18),
+    bgcolor: alpha(ORANGE, isLightTheme(theme) ? 0.24 : 0.13),
   },
 })
 
@@ -128,10 +138,10 @@ export const segmentedControlSx = (theme: Theme) => ({
   gap: 0.5,
   borderRadius: '14px',
   bgcolor: insetColor(theme),
-  border: `1.5px solid ${softLineColor(theme)}`,
+  border: `1px solid ${isLightTheme(theme) ? softLineColor(theme) : hairlineColor(theme)}`,
   '& .MuiToggleButtonGroup-grouped': {
     m: 0,
-    border: '1.5px solid transparent',
+    border: '1px solid transparent',
     borderRadius: '10px !important',
   },
   '& .MuiToggleButton-root': {
@@ -146,11 +156,16 @@ export const segmentedControlSx = (theme: Theme) => ({
     whiteSpace: 'normal',
     color: theme.palette.text.secondary,
     transition: 'background-color 160ms ease, color 160ms ease',
-    '&:hover': { bgcolor: alpha(ORANGE, 0.16) },
+    '&:hover': {
+      bgcolor: isLightTheme(theme) ? alpha(ORANGE, 0.16) : glow(0.05),
+    },
     '&.Mui-selected, &.Mui-selected:hover': {
       color: theme.palette.text.primary,
-      bgcolor: isLightTheme(theme) ? '#ffdfb5' : '#7a5232',
-      borderColor: isLightTheme(theme) ? INK : '#d79a58',
+      bgcolor: isLightTheme(theme) ? '#ffe4c0' : '#362d27',
+      borderColor: isLightTheme(theme) ? '#d9a566' : glow(0.12),
+      ...(!isLightTheme(theme) && {
+        boxShadow: `inset 0 1px 0 ${glow(0.07)}, 0 1px 3px rgba(0, 0, 0, 0.4) !important`,
+      }),
     },
     '&.Mui-disabled': {
       color: theme.palette.text.disabled,
@@ -179,19 +194,19 @@ export const dialogPaperSx = (theme: Theme) => ({
   [reducedMotion]: { animation: 'none' },
   borderRadius: '24px',
   backgroundImage: 'none',
-  border: '2.5px solid',
+  border: `${isLightTheme(theme) ? 2 : 1}px solid`,
   // The global theme forces dialog backgrounds and paper borders.
   '&.MuiDialog-paper': {
     backgroundColor: `${raisedColor(theme)} !important`,
   },
   '&.MuiPaper-root': { borderColor: `${lineColor(theme)} !important` },
-  boxShadow: solidEdge(theme, 6),
+  boxShadow: liftShadow(theme, 5),
 })
 
 export const dialogBackdropSx = (theme: Theme) => ({
   bgcolor: isLightTheme(theme)
     ? 'rgba(58, 37, 23, 0.42)'
-    : 'rgba(10, 5, 2, 0.66)',
+    : 'rgba(8, 6, 4, 0.62)',
 })
 
 export const pillButtonSx = {
