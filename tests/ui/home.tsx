@@ -323,7 +323,8 @@ mockIPC(
           setTimeout(r, Number(params.get('updateDelay') || 300)),
         )
         if (params.has('updateFails')) throw new Error('unreachable')
-        if (params.get('dropRoute')) removeRoute(params.get('dropRoute')!)
+        if (params.get('dropRoute') === '*') routeNames.forEach(removeRoute)
+        else if (params.get('dropRoute')) removeRoute(params.get('dropRoute')!)
         return null
       case 'enhance_profiles':
         return { status: 'valid' }

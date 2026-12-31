@@ -568,7 +568,7 @@ const commandsIn = (page, names) =>
 await check('wechat chip opens the support QR code', async ({ page, open }) => {
   await open()
   await page.getByRole('button', { name: /微信 PewPew_VPN/ }).click()
-  const dialog = page.getByRole('dialog', { name: '添加客服微信' })
+  const dialog = page.getByRole('dialog', { name: '联系客服' })
   const qr = dialog.getByRole('img', { name: '微信扫一扫，添加客服为好友' })
   await qr.waitFor()
   assert.ok(await qr.evaluate((img) => img.complete && img.naturalWidth > 0))
@@ -578,22 +578,18 @@ await check('wechat chip opens the support QR code', async ({ page, open }) => {
 })
 
 await check(
-  'feedback copies the diagnostics and shows the QR code',
+  'the WeChat window copies the diagnostics in place',
   async ({ page, open }) => {
     await open('otherApps=Clash Verge')
     await page.getByRole('button', { name: /微信/ }).first().click()
-    await page.getByRole('button', { name: '软件有问题？点这里反馈' }).click()
-    const dialog = page.getByRole('dialog', { name: '反馈问题' })
-    await dialog.getByText('诊断信息已复制到剪贴板').waitFor()
+    const dialog = page.getByRole('dialog', { name: '联系客服' })
+    await dialog.getByRole('button', { name: '复制诊断信息' }).click()
+    await dialog.getByRole('button', { name: '已复制' }).waitFor()
     const [text] = await clipboardWrites(page)
     assert.match(text, /Local proxy port: 7966 \(listening\)/)
     assert.match(text, /Other proxy apps: Clash Verge/)
     assert.doesNotMatch(text, /Voice/)
-    assert.ok(
-      await dialog
-        .getByRole('img', { name: '微信扫一扫，添加客服为好友' })
-        .isVisible(),
-    )
+    assert.equal(await page.getByRole('dialog').count(), 1)
   },
 )
 
@@ -629,9 +625,7 @@ await check(
   async ({ page, open }) => {
     await open('scenario=connected')
     const dialog = await runCheck(page)
-    await dialog
-      .getByText('一切正常：国内网站 120 ms，国外网站 640 ms。')
-      .waitFor()
+    await dialog.getByText('可以正常上网：国内 120 ms，国外 640 ms。').waitFor()
     for (const label of ['本机', '线路', '网站访问', '国内网站', '国外网站'])
       assert.ok(await dialog.getByText(label, { exact: true }).isVisible())
     assert.ok(await dialog.getByText('🇭🇰 香港 01', { exact: true }).isVisible())
@@ -658,7 +652,7 @@ await check(
     )
     assert.equal((await state()).config.mode, 'rule')
     // The check runs again after the fix.
-    await dialog.getByText(/一切正常/).waitFor()
+    await dialog.getByText(/可以正常上网/).waitFor()
   },
 )
 
@@ -667,7 +661,7 @@ await check(
   async ({ page, open }) => {
     await open('scenario=connected&noRouteAlert&transientTimeout')
     const dialog = await runCheck(page)
-    await dialog.getByText(/一切正常/).waitFor()
+    await dialog.getByText(/可以正常上网/).waitFor()
     const checks = await commandsIn(page, ['plugin:mihomo|delay_proxy_by_name'])
     assert.equal(checks.length, 2)
     assert.equal(await groupNow(page, 'PewPew 云'), '🇭🇰 香港 01')
@@ -1103,9 +1097,90 @@ for (const [lang, menuBar, noUpdates] of [
   })
 
 await check(
+  'updating routes while connected keeps the connection',
+  async ({ page, open, state, toasts }) => {
+    await open('scenario=connected&updateDelay=1500')
+    await page.getByRole('button', { name: '更新线路' }).click()
+    // The connection can still be ended while the routes are updating.
+    await page.getByText('正在更新线路...').first().waitFor()
+    assert.ok(await page.getByRole('button', { name: '断开连接' }).isEnabled())
+    await page.locator('.MuiAlert-filled').waitFor()
+    assert.deepEqual(await toasts(), ['线路已更新，已经生效'])
+    assert.ok(await page.getByText('已连接', { exact: true }).isVisible())
+    assert.equal((await state()).verge.enable_system_proxy, true)
+    assert.equal(await groupNow(page, 'PewPew 云'), hk1)
+    assert.equal((await commandsIn(page, ['patch_verge_config'])).length, 0)
+  },
+)
+
+await check(
+  'the connection can be ended while routes are updating',
+  async ({ page, open, state }) => {
+    await open('scenario=connected&updateDelay=2500')
+    await page.getByRole('button', { name: '更新线路' }).click()
+    await page.getByRole('button', { name: '断开连接' }).click()
+    await page.getByText('未连接', { exact: true }).waitFor()
+    await page.getByText('线路已更新，已经生效').waitFor()
+    assert.ok(await page.getByText('未连接', { exact: true }).isVisible())
+    assert.equal((await state()).verge.enable_system_proxy, false)
+  },
+)
+
+await check(
+  'a route picked right before a manual update is reported when it is gone',
+  async ({ page, open }) => {
+    await open(`scenario=connected&dropRoute=${encodeURIComponent(hk2)}`)
+    await page.getByRole('combobox').first().click()
+    await page.getByRole('option', { name: /香港 02/ }).click()
+    await page.waitForFunction(
+      (name) =>
+        window.homeTest.calls.some(
+          (c) =>
+            c.command.includes('select') &&
+            JSON.stringify(c.args).includes(name),
+        ),
+      hk2,
+    )
+    await page.getByRole('button', { name: '更新线路' }).click()
+    await page
+      .getByText(/香港 02.*(不在|没有|移除|下线|删)/)
+      .first()
+      .waitFor()
+  },
+)
+
+await check(
+  'turning on startup updates during a manual update does not start a second one',
+  async ({ page, open }) => {
+    await open('scenario=connected&updateDelay=3000')
+    await page.getByRole('button', { name: '更新线路' }).click()
+    await page.getByText('正在更新线路...').first().waitFor()
+    await page.getByRole('button', { name: '偏好设置' }).click()
+    const toggle = page.getByLabel('启动时自动更新线路')
+    if (!(await toggle.isChecked())) await toggle.click()
+    await page.waitForTimeout(800)
+    assert.equal((await commandsIn(page, ['update_profile'])).length, 1)
+    await page.getByText('线路已更新，已经生效').waitFor()
+  },
+)
+
+await check(
+  'an update that leaves no routes ends the connection',
+  async ({ page, open, state }) => {
+    await open('scenario=connected&dropRoute=*')
+    await page.getByRole('button', { name: '更新线路' }).click()
+    await page
+      .getByText(/线路更新失败/)
+      .first()
+      .waitFor()
+    assert.equal((await state()).verge.enable_system_proxy, false)
+  },
+)
+
+await check(
   'the hint to connect goes away once connected',
   async ({ page, open }) => {
-    await open('scenario=connected')
+    await open()
     await page.getByRole('button', { name: '更新线路' }).click()
     const hint = page
       .getByRole('status')
@@ -1226,7 +1301,7 @@ await check(
         .filter({ hasText: text })
         .getByRole('button', { name: '联系续费' })
         .click()
-      await page.getByRole('dialog', { name: '添加客服微信' }).waitFor()
+      await page.getByRole('dialog', { name: '联系客服' }).waitFor()
     }
   },
 )

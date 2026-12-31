@@ -742,7 +742,7 @@ export const ConnectionCheckDialog = ({
           {t('home.pewpew.check.again')}
         </Button>
         <Button
-          variant="contained"
+          variant="outlined"
           onClick={onClose}
           sx={{ ...pillButtonSx, ml: '0 !important' }}
         >

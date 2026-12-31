@@ -6,10 +6,10 @@ use tauri::{Theme, WebviewWindow};
 use crate::{config::Config, core::handle, utils::resolve::window_script::build_window_initial_script};
 use clash_verge_logging::{Type, logging_error};
 
-const DARK_BACKGROUND_COLOR: Color = Color(46, 48, 61, 255); // #2E303D
-const LIGHT_BACKGROUND_COLOR: Color = Color(245, 245, 245, 255); // #F5F5F5
-const DARK_BACKGROUND_HEX: &str = "#2E303D";
-const LIGHT_BACKGROUND_HEX: &str = "#F5F5F5";
+const DARK_BACKGROUND_COLOR: Color = Color(25, 15, 9, 255); // #190F09
+const LIGHT_BACKGROUND_COLOR: Color = Color(254, 243, 226, 255); // #FEF3E2
+const DARK_BACKGROUND_HEX: &str = "#190F09";
+const LIGHT_BACKGROUND_HEX: &str = "#FEF3E2";
 
 // 定义默认窗口尺寸常量
 const DEFAULT_WIDTH: f64 = 940.0;

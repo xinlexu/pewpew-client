@@ -7,40 +7,85 @@ import {
 import { getCurrentWebviewWindow } from '@tauri-apps/api/webviewWindow'
 import { useEffect, useMemo } from 'react'
 
+import {
+  CORAL,
+  INK,
+  MINT,
+  ORANGE,
+  YELLOW,
+  insetColor,
+  lineColor,
+  softLineColor,
+  solidEdge,
+} from '@/components/home/pewpew-ui'
 import { useVerge } from '@/hooks/use-verge'
 import { defaultDarkTheme, defaultTheme } from '@/pages/_theme'
 import { useSetThemeMode, useThemeMode } from '@/services/states'
 
-const PEWPEW_DARK_PRIMARY_TEXT = '#0b1530'
-
-// PewPew keeps button labels in sentence case, rounder dialogs and frosted
-// navy tooltips that match the glass home page.
+// Sentence-case labels, and filled buttons that look like the stickers on the
+// PewPew price list: ink outline, solid lower edge, pressed flat on click.
 const PEWPEW_COMPONENTS = {
-  MuiButton: { styleOverrides: { root: { textTransform: 'none' as const } } },
+  MuiButton: {
+    styleOverrides: {
+      root: { textTransform: 'none' as const },
+      contained: ({ theme }: { theme: MuiTheme }) => ({
+        color: INK,
+        backgroundColor: ORANGE,
+        border: `2px solid ${INK}`,
+        boxShadow: solidEdge(theme, 3),
+        transition: 'background-color 160ms ease, transform 80ms ease',
+        '&:hover': { backgroundColor: '#ffbe78' },
+        '&:active': {
+          transform: 'translateY(2px)',
+          boxShadow: solidEdge(theme, 1),
+        },
+        '&.Mui-disabled': {
+          color: alpha(theme.palette.text.primary, 0.45),
+          backgroundColor: alpha(ORANGE, 0.25),
+          borderColor: softLineColor(theme),
+        },
+      }),
+      outlined: ({ theme }: { theme: MuiTheme }) => ({
+        color: theme.palette.text.primary,
+        border: `2px solid ${lineColor(theme)}`,
+        backgroundColor: insetColor(theme),
+        '&:hover': {
+          border: `2px solid ${lineColor(theme)}`,
+          backgroundColor: alpha(ORANGE, 0.3),
+        },
+        '&.Mui-disabled': {
+          border: `2px solid ${softLineColor(theme)}`,
+        },
+      }),
+    },
+  },
   MuiToggleButton: {
     styleOverrides: { root: { textTransform: 'none' as const } },
   },
-  MuiDialog: { styleOverrides: { paper: { borderRadius: 22 } } },
+  MuiDialog: { styleOverrides: { paper: { borderRadius: 24 } } },
   MuiAlert: {
     styleOverrides: {
       root: ({ theme }: { theme: MuiTheme }) => ({
-        borderRadius: 12,
-        // Toasts float over glass cards; give them depth.
+        borderRadius: 14,
+        // Toasts float over the page; give them the sticker outline.
         '&.MuiAlert-filled': {
-          boxShadow:
-            theme.palette.mode === 'light'
-              ? '0 12px 30px rgba(15, 23, 42, 0.2) !important'
-              : '0 12px 30px rgba(0, 0, 0, 0.5) !important',
+          color: INK,
+          border: `2px solid ${INK}`,
+          boxShadow: solidEdge(theme, 3),
+          '& .MuiAlert-icon': { color: INK },
         },
+        '&.MuiAlert-filledSuccess': { backgroundColor: MINT },
+        '&.MuiAlert-filledInfo': { backgroundColor: '#ffffff' },
+        '&.MuiAlert-filledWarning': { backgroundColor: YELLOW },
+        '&.MuiAlert-filledError': { backgroundColor: CORAL },
       }),
     },
   },
   MuiTooltip: {
     styleOverrides: {
       tooltip: {
-        backgroundColor: 'rgba(15, 23, 42, 0.86)',
-        WebkitBackdropFilter: 'blur(8px)',
-        backdropFilter: 'blur(8px)',
+        backgroundColor: INK,
+        color: '#fff3e3',
         borderRadius: 8,
         fontSize: 12,
         fontWeight: 600,
@@ -54,23 +99,23 @@ const globalStyles = (dark: boolean) => `
   ::-webkit-scrollbar {
     width: 8px;
     height: 8px;
-    background-color: ${dark ? '#2E303D' : '#f1f1f1'};
+    background-color: ${dark ? '#261A12' : '#F6E6D0'};
   }
   ::-webkit-scrollbar-thumb {
-    background-color: ${dark ? '#555555' : '#c1c1c1'};
+    background-color: ${dark ? '#755940' : '#D9BF9F'};
     border-radius: 4px;
   }
   ::-webkit-scrollbar-thumb:hover {
-    background-color: ${dark ? '#666666' : '#a1a1a1'};
+    background-color: ${dark ? '#94704F' : '#C5A783'};
   }
   body {
     background-color: var(--background-color);
   }
   .MuiPaper-root {
-    border-color: ${dark ? '#1E1E1E' : '#cccccc'} !important;
+    border-color: ${dark ? '#755940' : '#DCC3A4'} !important;
   }
   .MuiDialog-paper {
-    background-color: ${dark ? '#2E303D' : '#ffffff'} !important;
+    background-color: ${dark ? '#3E2D21' : '#FFFFFF'} !important;
   }
   * {
     outline: none !important;
@@ -85,9 +130,9 @@ const applyGlobalStyles = (theme: MuiTheme) => {
     '--divider-color': dark
       ? 'rgba(255, 255, 255, 0.06)'
       : 'rgba(0, 0, 0, 0.06)',
-    '--background-color': dark ? theme.palette.background.default : '#ECECEC',
-    '--selection-color': dark ? '#3E3E3E' : '#f5f5f5',
-    '--scroller-color': dark ? '#555555' : '#90939980',
+    '--background-color': theme.palette.background.default,
+    '--selection-color': dark ? INK : '#ffffff',
+    '--scroller-color': dark ? '#755940' : '#D9BF9F',
     '--primary-main': primary,
     '--background-color-alpha': alpha(primary, 0.1),
   }
@@ -147,8 +192,7 @@ export const useCustomTheme = () => {
         mode,
         primary: {
           main: colors.primary_color,
-          // The brighter dark-mode brand blue needs dark text on filled buttons.
-          ...(mode === 'dark' && { contrastText: PEWPEW_DARK_PRIMARY_TEXT }),
+          contrastText: mode === 'dark' ? INK : '#ffffff',
         },
         secondary: { main: colors.secondary_color },
         info: { main: colors.info_color },

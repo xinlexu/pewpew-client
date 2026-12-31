@@ -11,20 +11,20 @@ import {
   Skeleton,
   Stack,
   Typography,
-  alpha,
 } from '@mui/material'
 import dayjs from 'dayjs'
 import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import {
-  brandColor,
   iconTileSx,
   insetPanelSx,
   isLightTheme,
   pillButtonSx,
   sectionLabelSx,
   toneTextColor,
+  lineColor,
+  ORANGE,
 } from '@/components/home/pewpew-ui'
 import {
   PEWPEW_UNKNOWN_STATUS,
@@ -171,7 +171,7 @@ export const AccountSummary = ({
                 spacing={0.75}
                 sx={{ alignItems: 'center', minWidth: 0 }}
               >
-                <Box aria-hidden sx={(theme) => iconTileSx(theme, 20)}>
+                <Box aria-hidden sx={iconTileSx(20)}>
                   {item.icon}
                 </Box>
                 <Typography
@@ -228,21 +228,16 @@ export const AccountSummary = ({
                     : 'primary'
               }
               sx={(theme) => ({
-                height: 6,
+                height: 10,
+                boxSizing: 'border-box',
+                border: `1.5px solid ${lineColor(theme)}`,
                 borderRadius: 999,
-                bgcolor: isLightTheme(theme)
-                  ? alpha('#0f1e46', 0.08)
-                  : alpha('#ffffff', 0.1),
+                bgcolor: isLightTheme(theme) ? '#ffffff' : '#4d392b',
                 '& .MuiLinearProgress-bar': {
                   borderRadius: 999,
-                  // Brand gradient while usage is healthy; plain tone colors warn.
-                  ...(evaluation.dataExhausted || evaluation.dataLow
-                    ? {}
-                    : {
-                        backgroundImage: `linear-gradient(90deg, #38bdf8, ${
-                          isLightTheme(theme) ? '#6366f1' : brandColor(theme)
-                        })`,
-                      }),
+                  // Brand orange while usage is healthy; tone colors warn.
+                  ...(!evaluation.dataExhausted &&
+                    !evaluation.dataLow && { bgcolor: ORANGE }),
                 },
               })}
             />

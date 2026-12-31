@@ -353,9 +353,6 @@ export const ProxyTunCard: FC<ProxyTunCardProps> = ({
   return (
     <Stack spacing={1.5} sx={{ alignItems: 'center', textAlign: 'center' }}>
       <Stack spacing={0.5} sx={{ alignItems: 'center', minWidth: 0 }}>
-        <Typography variant="body2" sx={sectionLabelSx}>
-          {t('home.pewpew.connectionStatus.title')}
-        </Typography>
         <Stack
           direction="row"
           spacing={1.25}

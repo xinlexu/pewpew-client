@@ -1,9 +1,11 @@
 import { useEffect } from 'react'
 import { useTranslation } from 'react-i18next'
+import { getBaseConfig } from 'tauri-plugin-mihomo-api'
 
 import { notifyOutsideWindow } from '@/hooks/use-route-failover'
+import { calcuProxies } from '@/services/cmds'
 import { showNotice } from '@/services/notice-service'
-import type { resolvePewPewProxyGroup } from '@/utils/pewpew-client'
+import { resolvePewPewProxyGroup } from '@/utils/pewpew-client'
 import { selectionUsesAutoGroup } from '@/utils/route-health'
 
 // Kept in storage because the update may happen while the page is not loaded.
@@ -28,6 +30,14 @@ const writeLastRoute = (route: LastRoute | null) => {
   } catch {}
 }
 
+const readLiveRoutes = async () => {
+  const [proxies, { mode }] = await Promise.all([
+    calcuProxies(),
+    getBaseConfig(),
+  ])
+  return { mode, proxies, routes: resolvePewPewProxyGroup(proxies, mode) }
+}
+
 type RemovedRouteOptions = {
   // False while routes are being imported or updated.
   ready: boolean
@@ -37,16 +47,22 @@ type RemovedRouteOptions = {
   routes: ReturnType<typeof resolvePewPewProxyGroup>
 }
 
-// On the first start after upgrading, storage has no route yet. Capture the
-// live selection before an update can remove it, rather than waiting for the
-// page's settled render. Keep an older missing route so its notice is not lost.
-export const rememberRouteBeforeUpdate = ({
-  profile,
-  mode,
-  proxies,
-  routes: { group, options, currentName },
-}: Omit<RemovedRouteOptions, 'ready'>) => {
-  if (!profile || !mode || !group) return
+// Capture the live selection before an update can remove it, rather than
+// waiting for the page's settled render: storage has no route yet on the first
+// start after upgrading, and an old one right after picking another route.
+// Keep an older missing route so its notice is not lost.
+export const rememberRouteBeforeUpdate = async (profile: string) => {
+  let live: Awaited<ReturnType<typeof readLiveRoutes>>
+  try {
+    live = await readLiveRoutes()
+  } catch (error) {
+    // A temporarily unavailable core must not prevent fresh routes.
+    console.warn('[PewPew] 记录更新前线路失败:', error)
+    return
+  }
+  const { mode, proxies } = live
+  const { group, options, currentName } = live.routes
+  if (!mode || !group) return
   if (!options.some((option) => option.name === currentName)) return
   const last = readLastRoute()
   if (

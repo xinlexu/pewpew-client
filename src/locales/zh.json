@@ -142,6 +142,7 @@
         "updating": "正在更新线路...",
         "importSuccess": "线路导入成功，请点击“连接”开始使用",
         "updateSuccess": "线路更新成功，请点击“连接”开始使用",
+        "updateSuccessConnected": "线路已更新，已经生效",
         "importFailed": "线路导入失败，请检查订阅链接或联系客服",
         "updateFailed": "线路更新失败，请检查订阅链接或联系客服",
         "temporarilyStopped": "已临时断开连接，正在更新线路",
@@ -150,9 +151,6 @@
       },
       "onboarding": {
         "title": "导入线路，开始使用",
-        "stepPaste": "粘贴订阅链接",
-        "stepImport": "导入线路",
-        "stepConnect": "选择线路并连接",
         "description": "粘贴客服发给你的 PewPew 云链接，线路会自动导入。"
       },
       "diagnostics": {
@@ -206,19 +204,14 @@
         "keep": "固定这条"
       },
       "support": {
+        "title": "联系客服",
         "wechatTitle": "添加客服微信",
-        "feedbackTitle": "反馈问题",
-        "report": "软件有问题？点这里反馈",
         "scanHint": "微信扫一扫，添加客服为好友",
         "wechatId": "微信号 {{id}}",
         "copyId": "复制微信号",
         "copied": "已复制",
-        "copying": "正在复制诊断信息…",
-        "diagnosticsCopied": "诊断信息已复制到剪贴板",
-        "diagnosticsFailed": "诊断信息没有复制成功",
-        "copyAgain": "重新复制",
-        "stepScan": "用微信扫码，添加客服为好友",
-        "stepDescribe": "说明遇到的问题，再粘贴诊断信息（Ctrl+V）发给客服"
+        "problem": "软件有问题？",
+        "problemHint": "复制诊断信息，到微信里粘贴（Ctrl+V）发给客服。"
       },
       "conflict": {
         "title": "检测到可能的冲突",
@@ -314,9 +307,9 @@
           "domesticDown": "经过 PewPew 打不开国内网站。请复制诊断报告发给客服。",
           "otherApps": "可以正常使用，但 {{apps}} 也在运行，两个软件可能互相抢网络。",
           "foreignSlow": "可以使用，但国外网站较慢（{{ms}} ms），可以换条线路试试。",
-          "okGlobal": "一切正常。现在是全局模式，国内网站也走线路，平时用智能模式更快。",
-          "ok": "一切正常：国内网站 {{domestic}} ms，国外网站 {{foreign}} ms。",
-          "okPartial": "一切正常。"
+          "okGlobal": "可以正常上网。现在是全局模式，国内网站也走线路，平时用智能模式更快。",
+          "ok": "可以正常上网：国内 {{domestic}} ms，国外 {{foreign}} ms。",
+          "okPartial": "可以正常上网。"
         }
       },
       "failover": {

@@ -1,131 +1,116 @@
 import { alpha, keyframes, type Theme } from '@mui/material'
 import { writeText } from '@tauri-apps/plugin-clipboard-manager'
 
-// PewPew "clear glass" design tokens shared by the home page, cards and dialogs.
-const PEWPEW_BLUE = '#2457d6'
-const PEWPEW_BLUE_BRIGHT = '#8db4ff'
+// PewPew look, taken from the cat-in-a-cloud logo and the price list: cream
+// paper, dark brown ink outlines with a solid lower edge, and an orange accent.
+export const INK = '#3a2517'
+export const ORANGE = '#fead59'
+export const YELLOW = '#ffdc85'
+export const MINT = '#a3e2cb'
+export const CORAL = '#ffa595'
 export const WECHAT_GREEN = '#07c160'
 export const PEWPEW_WECHAT_ID = 'PewPew_VPN'
 
-// Navy tint for light-mode hairlines and control tracks.
-const NAVY = '#0f1e46'
-const GLASS_BLUR = 'blur(22px) saturate(160%)'
-
 export const reducedMotion = '@media (prefers-reduced-motion: reduce)'
-
-const noBackdropBlur =
-  '@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)))'
 
 export const isLightTheme = (theme: Theme) => theme.palette.mode === 'light'
 
-export const brandColor = (theme: Theme) =>
-  isLightTheme(theme) ? PEWPEW_BLUE : PEWPEW_BLUE_BRIGHT
+// Accent for text and icons; plain orange is too light to read on white.
+export const brandColor = (theme: Theme) => theme.palette.primary.main
+
+// Outline of the main surfaces and buttons. Ink disappears on the dark theme,
+// so the line is lighter than the card there.
+export const lineColor = (theme: Theme) =>
+  isLightTheme(theme) ? INK : '#94704f'
+
+// Quiet outline for what sits inside a card or comes second.
+export const softLineColor = (theme: Theme) =>
+  isLightTheme(theme) ? '#dcc3a4' : '#755940'
+
+export const hairlineColor = (theme: Theme) =>
+  isLightTheme(theme) ? '#ecdcc6' : '#574232'
+
+const cardColor = (theme: Theme) =>
+  isLightTheme(theme) ? '#ffffff' : '#33241a'
+
+// Dialogs and menus sit one step above the cards.
+const raisedColor = (theme: Theme) =>
+  isLightTheme(theme) ? '#ffffff' : '#3e2d21'
+
+// Tinted fill for tracks and panels inside a card.
+export const insetColor = (theme: Theme) =>
+  isLightTheme(theme) ? '#fff6e9' : '#261a12'
 
 // Secondary copy that sits close to a headline (status detail, values).
 export const strongMutedColor = (theme: Theme) =>
-  isLightTheme(theme) ? '#46536d' : '#b6c0d8'
+  isLightTheme(theme) ? '#5f4636' : '#e6d3c0'
 
-export const hairlineColor = (theme: Theme) =>
-  isLightTheme(theme) ? alpha(NAVY, 0.08) : alpha('#ffffff', 0.08)
+// The solid lower edge. The global theme resets `box-shadow` and `outline`
+// with `!important`, so PewPew surfaces opt back in explicitly.
+export const solidEdge = (theme: Theme, height: number) =>
+  `0 ${height}px 0 ${lineColor(theme)} !important`
 
-// Soft entrance for the main surfaces.
-const riseIn = keyframes`
-  from { opacity: 0; transform: translateY(8px); }
-  to { opacity: 1; transform: none; }
-`
-
-// Frosted glass card. The global theme resets `box-shadow` and `outline` with
-// `!important`, so PewPew surfaces opt back in explicitly.
 export const surfaceSx =
   (variant: 'primary' | 'secondary' = 'secondary') =>
-  (theme: Theme) => {
-    const light = isLightTheme(theme)
-    return {
-      position: 'relative' as const,
-      boxSizing: 'border-box' as const,
-      borderRadius: variant === 'primary' ? '24px' : '20px',
-      bgcolor: light ? alpha('#ffffff', 0.58) : alpha('#161e34', 0.56),
-      border: `1px solid ${light ? alpha('#ffffff', 0.75) : alpha('#ffffff', 0.1)}`,
-      WebkitBackdropFilter: GLASS_BLUR,
-      backdropFilter: GLASS_BLUR,
-      boxShadow: light
-        ? variant === 'primary'
-          ? '0 20px 50px rgba(40, 70, 140, 0.14), inset 0 1px 0 rgba(255, 255, 255, 0.9) !important'
-          : '0 14px 36px rgba(40, 70, 140, 0.11), inset 0 1px 0 rgba(255, 255, 255, 0.9) !important'
-        : variant === 'primary'
-          ? '0 20px 50px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.06) !important'
-          : '0 14px 36px rgba(0, 0, 0, 0.36), inset 0 1px 0 rgba(255, 255, 255, 0.06) !important',
-      animation: `${riseIn} 360ms cubic-bezier(0.2, 0.8, 0.2, 1) both`,
-      [reducedMotion]: { animation: 'none' },
-      // Without backdrop blur the glass needs more opacity to stay readable.
-      [noBackdropBlur]: {
-        bgcolor: light ? alpha('#ffffff', 0.88) : alpha('#161e34', 0.94),
-      },
-    }
-  }
+  (theme: Theme) => ({
+    position: 'relative' as const,
+    boxSizing: 'border-box' as const,
+    ...(variant === 'primary'
+      ? {
+          borderRadius: '24px',
+          bgcolor: cardColor(theme),
+          border: `2.5px solid ${lineColor(theme)}`,
+          boxShadow: solidEdge(theme, 5),
+        }
+      : {
+          borderRadius: '20px',
+          bgcolor: isLightTheme(theme) ? '#fffaf2' : '#2a1d15',
+          border: `1.5px solid ${softLineColor(theme)}`,
+        }),
+  })
 
-// Lighter glass panel nested inside a card (account summary).
-export const insetPanelSx = (theme: Theme) => {
-  const light = isLightTheme(theme)
-  return {
-    borderRadius: '16px',
-    bgcolor: light ? alpha('#ffffff', 0.55) : alpha('#ffffff', 0.04),
-    border: `1px solid ${light ? alpha('#ffffff', 0.85) : alpha('#ffffff', 0.08)}`,
-  }
-}
+// Panel nested inside a card (account summary).
+export const insetPanelSx = (theme: Theme) => ({
+  borderRadius: '16px',
+  bgcolor: insetColor(theme),
+  border: `1.5px solid ${hairlineColor(theme)}`,
+})
 
-// Outlined input root (route select, subscription link) on glass.
-export const glassFieldSx = (theme: Theme) => {
-  const light = isLightTheme(theme)
-  const brand = brandColor(theme)
-  return {
-    borderRadius: '14px',
-    bgcolor: light ? alpha('#ffffff', 0.72) : alpha('#ffffff', 0.05),
-    transition: 'background-color 160ms ease',
-    '& .MuiOutlinedInput-notchedOutline': {
-      borderColor: light ? alpha(NAVY, 0.1) : alpha('#ffffff', 0.12),
-      transition: 'border-color 160ms ease',
-    },
-    '&:hover:not(.Mui-disabled)': {
-      bgcolor: light ? alpha('#ffffff', 0.86) : alpha('#ffffff', 0.07),
-    },
-    '&:hover:not(.Mui-disabled):not(.Mui-focused) .MuiOutlinedInput-notchedOutline':
-      { borderColor: alpha(brand, 0.45) },
-    '&.Mui-focused .MuiOutlinedInput-notchedOutline': {
-      borderColor: brand,
-      borderWidth: '1.5px',
-    },
-    [reducedMotion]: { transition: 'none' },
-  }
-}
+// Outlined input root (route select, subscription link).
+export const fieldSx = (theme: Theme) => ({
+  borderRadius: '14px',
+  bgcolor: isLightTheme(theme) ? '#ffffff' : '#261a12',
+  '& .MuiOutlinedInput-notchedOutline': {
+    borderWidth: '1.5px',
+    borderColor: softLineColor(theme),
+    transition: 'border-color 160ms ease',
+  },
+  '&:hover:not(.Mui-disabled):not(.Mui-focused) .MuiOutlinedInput-notchedOutline':
+    { borderColor: brandColor(theme) },
+  '&.Mui-focused .MuiOutlinedInput-notchedOutline': {
+    borderColor: brandColor(theme),
+    borderWidth: '2px',
+  },
+})
 
-// Frosted popover paper for menus such as the route list.
-export const glassMenuPaperSx = (theme: Theme) => {
-  const light = isLightTheme(theme)
-  return {
-    mt: 0.75,
-    borderRadius: '16px',
-    backgroundImage: 'none',
-    bgcolor: light ? alpha('#ffffff', 0.84) : alpha('#161e34', 0.9),
-    WebkitBackdropFilter: 'blur(24px) saturate(160%)',
-    backdropFilter: 'blur(24px) saturate(160%)',
-    border: '1px solid',
-    // The global theme forces paper border colors with !important.
-    '&.MuiPaper-root': {
-      borderColor: `${light ? alpha('#ffffff', 0.9) : alpha('#ffffff', 0.1)} !important`,
-    },
-    boxShadow: light
-      ? '0 18px 44px rgba(40, 70, 140, 0.18) !important'
-      : '0 18px 44px rgba(0, 0, 0, 0.5) !important',
-    '& .MuiMenuItem-root': {
-      mx: 0.75,
-      borderRadius: '10px',
-    },
-    '& .MuiMenuItem-root.Mui-selected': {
-      bgcolor: alpha(brandColor(theme), light ? 0.1 : 0.16),
-    },
-  }
-}
+// Popover paper for menus such as the route list.
+export const menuPaperSx = (theme: Theme) => ({
+  mt: 0.75,
+  borderRadius: '16px',
+  backgroundImage: 'none',
+  bgcolor: raisedColor(theme),
+  border: '2px solid',
+  // The global theme forces paper border colors with !important.
+  '&.MuiPaper-root': { borderColor: `${lineColor(theme)} !important` },
+  boxShadow: solidEdge(theme, 4),
+  '& .MuiMenuItem-root': {
+    mx: 0.75,
+    borderRadius: '10px',
+  },
+  '& .MuiMenuItem-root.Mui-selected': {
+    bgcolor: alpha(ORANGE, isLightTheme(theme) ? 0.28 : 0.18),
+  },
+})
 
 export const sectionLabelSx = {
   fontSize: 13,
@@ -135,62 +120,53 @@ export const sectionLabelSx = {
 } as const
 
 // Segmented control used for connection method, routing mode and preferences.
-export const segmentedControlSx = (theme: Theme) => {
-  const light = isLightTheme(theme)
-  const brand = brandColor(theme)
-  return {
-    // Padding and border stay inside the full width, so the track lines up
-    // with the cards around it.
-    boxSizing: 'border-box',
-    p: 0.5,
-    gap: 0.5,
-    borderRadius: '14px',
-    bgcolor: light ? alpha(NAVY, 0.06) : alpha('#ffffff', 0.06),
-    border: `1px solid ${light ? alpha('#ffffff', 0.6) : alpha('#ffffff', 0.08)}`,
-    '& .MuiToggleButtonGroup-grouped': {
-      m: 0,
-      border: 0,
-      borderRadius: '10px !important',
+export const segmentedControlSx = (theme: Theme) => ({
+  // Padding and border stay inside the full width, so the track lines up
+  // with the cards around it.
+  boxSizing: 'border-box',
+  p: 0.5,
+  gap: 0.5,
+  borderRadius: '14px',
+  bgcolor: insetColor(theme),
+  border: `1.5px solid ${softLineColor(theme)}`,
+  '& .MuiToggleButtonGroup-grouped': {
+    m: 0,
+    border: '1.5px solid transparent',
+    borderRadius: '10px !important',
+  },
+  '& .MuiToggleButton-root': {
+    minHeight: 36,
+    px: 1.25,
+    py: 0.5,
+    flex: 1,
+    textTransform: 'none',
+    fontWeight: 700,
+    fontSize: 14,
+    lineHeight: 1.25,
+    whiteSpace: 'normal',
+    color: theme.palette.text.secondary,
+    transition: 'background-color 160ms ease, color 160ms ease',
+    '&:hover': { bgcolor: alpha(ORANGE, 0.16) },
+    '&.Mui-selected, &.Mui-selected:hover': {
+      color: theme.palette.text.primary,
+      bgcolor: isLightTheme(theme) ? '#ffdfb5' : '#7a5232',
+      borderColor: isLightTheme(theme) ? INK : '#d79a58',
     },
-    '& .MuiToggleButton-root': {
-      minHeight: 36,
-      px: 1.25,
-      py: 0.6,
-      flex: 1,
-      textTransform: 'none',
-      fontWeight: 700,
-      fontSize: 14,
-      lineHeight: 1.25,
-      whiteSpace: 'normal',
-      // A touch darker than text.secondary so it stays AA on the tinted track.
-      color: light ? '#4f5a6d' : theme.palette.text.secondary,
-      transition:
-        'background-color 200ms ease, color 200ms ease, box-shadow 200ms ease',
-      '&:hover': {
-        bgcolor: light ? alpha('#ffffff', 0.5) : alpha('#ffffff', 0.06),
-      },
-      '&.Mui-selected, &.Mui-selected:hover': {
-        color: light ? brand : '#dbe6ff',
-        bgcolor: light ? alpha('#ffffff', 0.94) : alpha('#ffffff', 0.14),
-        boxShadow: light
-          ? '0 2px 10px rgba(30, 60, 120, 0.12) !important'
-          : 'inset 0 1px 0 rgba(255, 255, 255, 0.08) !important',
-      },
-      '&.Mui-disabled': {
-        color: theme.palette.text.disabled,
-        border: 0,
-      },
-      '&.Mui-selected.Mui-disabled': {
-        color: alpha(light ? brand : '#dbe6ff', 0.55),
-      },
-      '&.Mui-focusVisible': {
-        outline: `2px solid ${alpha(brand, 0.7)} !important`,
-        outlineOffset: '-2px',
-      },
-      [reducedMotion]: { transition: 'none' },
+    '&.Mui-disabled': {
+      color: theme.palette.text.disabled,
+      borderColor: 'transparent',
     },
-  }
-}
+    '&.Mui-selected.Mui-disabled': {
+      color: theme.palette.text.secondary,
+      borderColor: softLineColor(theme),
+    },
+    '&.Mui-focusVisible': {
+      outline: `2px solid ${brandColor(theme)} !important`,
+      outlineOffset: '2px',
+    },
+    [reducedMotion]: { transition: 'none' },
+  },
+})
 
 // Dialogs settle in with a small lift while the backdrop fades.
 const dialogIn = keyframes`
@@ -198,79 +174,59 @@ const dialogIn = keyframes`
   to { opacity: 1; transform: none; }
 `
 
-export const dialogPaperSx = (theme: Theme) => {
-  const light = isLightTheme(theme)
-  return {
-    animation: `${dialogIn} 240ms cubic-bezier(0.2, 0.8, 0.2, 1) both`,
-    [reducedMotion]: { animation: 'none' },
-    borderRadius: '22px',
-    backgroundImage: 'none',
-    border: '1px solid',
-    WebkitBackdropFilter: 'blur(28px) saturate(160%)',
-    backdropFilter: 'blur(28px) saturate(160%)',
-    // The global theme forces dialog backgrounds and paper borders.
-    '&.MuiDialog-paper': {
-      backgroundColor: `${light ? alpha('#ffffff', 0.92) : alpha('#151c30', 0.94)} !important`,
-    },
-    '&.MuiPaper-root': {
-      borderColor: `${light ? alpha('#ffffff', 0.9) : alpha('#ffffff', 0.1)} !important`,
-    },
-    boxShadow: light
-      ? '0 28px 70px rgba(25, 45, 100, 0.28) !important'
-      : '0 28px 70px rgba(0, 0, 0, 0.6) !important',
-  }
-}
+export const dialogPaperSx = (theme: Theme) => ({
+  animation: `${dialogIn} 240ms cubic-bezier(0.2, 0.8, 0.2, 1) both`,
+  [reducedMotion]: { animation: 'none' },
+  borderRadius: '24px',
+  backgroundImage: 'none',
+  border: '2.5px solid',
+  // The global theme forces dialog backgrounds and paper borders.
+  '&.MuiDialog-paper': {
+    backgroundColor: `${raisedColor(theme)} !important`,
+  },
+  '&.MuiPaper-root': { borderColor: `${lineColor(theme)} !important` },
+  boxShadow: solidEdge(theme, 6),
+})
 
 export const dialogBackdropSx = (theme: Theme) => ({
   bgcolor: isLightTheme(theme)
-    ? 'rgba(15, 23, 42, 0.26)'
-    : 'rgba(2, 6, 18, 0.58)',
-  WebkitBackdropFilter: 'blur(6px)',
-  backdropFilter: 'blur(6px)',
+    ? 'rgba(58, 37, 23, 0.42)'
+    : 'rgba(10, 5, 2, 0.66)',
 })
-
-// Buttons press in slightly, so a click is felt before the result shows.
-const pressTransition = [
-  'background-color 250ms cubic-bezier(0.4, 0, 0.2, 1)',
-  'box-shadow 250ms cubic-bezier(0.4, 0, 0.2, 1)',
-  'border-color 250ms cubic-bezier(0.4, 0, 0.2, 1)',
-  'color 250ms cubic-bezier(0.4, 0, 0.2, 1)',
-  'transform 120ms ease',
-].join(', ')
 
 export const pillButtonSx = {
   borderRadius: 999,
   fontWeight: 700,
   textTransform: 'none',
-  transition: pressTransition,
-  '&:active:not(.Mui-disabled)': { transform: 'scale(0.97)' },
-  [reducedMotion]: { '&:active:not(.Mui-disabled)': { transform: 'none' } },
 } as const
 
-// Outlined pill that keeps a light glass fill on translucent cards.
-export const glassOutlinedButtonSx = (theme: Theme) => ({
-  ...pillButtonSx,
-  bgcolor: isLightTheme(theme)
-    ? alpha('#ffffff', 0.55)
-    : alpha('#ffffff', 0.04),
-  borderColor: alpha(brandColor(theme), 0.4),
-  '&:hover': {
-    bgcolor: alpha(brandColor(theme), isLightTheme(theme) ? 0.08 : 0.12),
-    borderColor: brandColor(theme),
-  },
-})
-
-// Small rounded tile behind an icon (subscription card, account metrics).
-export const iconTileSx = (theme: Theme, size = 38) => ({
+// Small tile behind an icon, tilted like the ones on the price list.
+export const iconTileSx = (size: number) => ({
   width: size,
   height: size,
-  borderRadius: size >= 30 ? '12px' : '6px',
+  boxSizing: 'border-box',
+  borderRadius: size >= 30 ? '12px' : '7px',
+  border: `${size >= 30 ? 2 : 1.5}px solid ${INK}`,
+  transform: 'rotate(-4deg)',
   flexShrink: 0,
   display: 'flex',
   alignItems: 'center',
   justifyContent: 'center',
-  color: brandColor(theme),
-  bgcolor: alpha(brandColor(theme), isLightTheme(theme) ? 0.1 : 0.14),
+  color: INK,
+  bgcolor: ORANGE,
+})
+
+// The logo has a dark outline, so on the dark theme it sits on a cream tile.
+export const logoSx = (size: number) => (theme: Theme) => ({
+  width: size,
+  height: size,
+  boxSizing: 'border-box',
+  flexShrink: 0,
+  ...(!isLightTheme(theme) && {
+    p: `${Math.round(size * 0.06)}px`,
+    borderRadius: `${Math.round(size * 0.28)}px`,
+    bgcolor: '#fef3e2',
+  }),
 })
 
 export const copyToClipboard = async (text: string) => {
@@ -285,8 +241,8 @@ export const copyToClipboard = async (text: string) => {
 export const toneTextColor = (theme: Theme, tone: 'warning' | 'error') =>
   isLightTheme(theme)
     ? tone === 'warning'
-      ? '#b45309'
-      : '#c53030'
+      ? '#a14400'
+      : '#c0281f'
     : tone === 'warning'
-      ? '#fbbf24'
-      : '#ff8a80'
+      ? '#ffc861'
+      : '#ff9b8c'

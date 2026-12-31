@@ -1,15 +1,17 @@
 import { PowerSettingsNewRounded } from '@mui/icons-material'
 import {
-  Box,
   ButtonBase,
   CircularProgress,
-  alpha,
   keyframes,
   type Theme,
 } from '@mui/material'
 import type { ReactNode } from 'react'
 
 import {
+  CORAL,
+  INK,
+  ORANGE,
+  YELLOW,
   brandColor,
   isLightTheme,
   reducedMotion,
@@ -34,133 +36,40 @@ interface PowerButtonProps {
   onClick?: () => void
 }
 
-type ToneStyle = {
-  color: string
-  ring: [string, string, string]
-  glow: string
-  // Drop shadow at rest and while hovered.
-  drop: string
-  hoverDrop: string
-}
+// The logo, as two shapes so the cat can move behind the cloud. Same paths as
+// assets/pewpew-logo.svg; the outline is a wider stroke behind each fill.
+const CLOUD =
+  'M1034 1003C1187 961 1156 712 1006 706C986 705 987 706 987 691C981 553 844 474 710 531C641 560 579 625 554 693C549 708 543 710 533 702C435 624 290 660 255 769C251 782 252 781 235 782C99 789 71 984 205 1003Z'
+const HEAD =
+  'M801 642C807 564 806 559 781 462C774 439 755 410 735 391C725 382 725 381 723 370C714 301 687 239 659 227C631 214 586 251 550 316C539 336 538 336 519 335C469 333 411 346 355 371C346 375 339 377 337 377C334 377 335 378 309 360C249 320 204 310 182 331C158 357 152 417 169 484C173 502 174 501 166 515C132 575 126 650 158 708C172 733 186 748 210 764C262 798 330 804 475 804C640 804 780 790 801 642Z'
 
-const spin = keyframes`
-  to { transform: rotate(360deg); }
+// Asleep behind the cloud until the connection is up.
+const DOZE = 'translateY(62px)'
+
+const peek = keyframes`
+  0%, 100% { transform: ${DOZE}; }
+  50% { transform: translateY(0); }
 `
 
-const breathe = keyframes`
-  0%, 100% { opacity: 0.35; transform: scale(0.97); }
-  50% { opacity: 1; transform: scale(1.05); }
-`
-
-const LIGHT_HIGHLIGHT = 'inset 0 1px 0 #ffffff'
-const DARK_HIGHLIGHT = 'inset 0 1px 0 rgba(255, 255, 255, 0.14)'
-
-const toneStyle = (theme: Theme, tone: PowerButtonTone): ToneStyle => {
-  if (isLightTheme(theme)) {
-    switch (tone) {
-      case 'connected':
-        return {
-          // Deep enough for AA on the white face (16px label).
-          color: '#0b7a50',
-          ring: ['#34d399', '#0f8a5c', '#22d3ee'],
-          glow: 'rgba(16, 185, 129, 0.45)',
-          drop: '0 16px 38px rgba(16, 160, 110, 0.24)',
-          hoverDrop: '0 20px 44px rgba(16, 160, 110, 0.32)',
-        }
-      case 'warning':
-        return {
-          color: '#a64b0a',
-          ring: ['#fcd34d', '#d97706', '#fbbf24'],
-          glow: 'rgba(217, 119, 6, 0.4)',
-          drop: '0 16px 38px rgba(217, 119, 6, 0.2)',
-          hoverDrop: '0 20px 44px rgba(217, 119, 6, 0.28)',
-        }
-      case 'failed':
-        return {
-          color: '#c53030',
-          ring: ['#fda4af', '#e5484d', '#fb923c'],
-          glow: 'rgba(229, 72, 77, 0.4)',
-          drop: '0 16px 38px rgba(229, 72, 77, 0.2)',
-          hoverDrop: '0 20px 44px rgba(229, 72, 77, 0.28)',
-        }
-      case 'unavailable':
-        return {
-          color: '#8792a6',
-          ring: ['#dbe2ec', '#b9c3d3', '#dbe2ec'],
-          glow: 'transparent',
-          drop: '0 10px 26px rgba(40, 70, 140, 0.1)',
-          hoverDrop: '0 10px 26px rgba(40, 70, 140, 0.1)',
-        }
-      default:
-        return {
-          color: brandColor(theme),
-          ring: ['#38bdf8', brandColor(theme), '#6366f1'],
-          glow: 'rgba(56, 130, 246, 0.45)',
-          drop: '0 16px 38px rgba(36, 87, 214, 0.22)',
-          hoverDrop: '0 20px 44px rgba(36, 87, 214, 0.3)',
-        }
-    }
-  }
-
+const pillColor = (theme: Theme, tone: PowerButtonTone) => {
   switch (tone) {
     case 'connected':
-      return {
-        color: '#4ade80',
-        ring: ['#34d399', '#10b981', '#22d3ee'],
-        glow: 'rgba(52, 211, 153, 0.4)',
-        drop: '0 16px 40px rgba(0, 0, 0, 0.45), 0 0 34px rgba(52, 211, 153, 0.16)',
-        hoverDrop:
-          '0 20px 46px rgba(0, 0, 0, 0.5), 0 0 40px rgba(52, 211, 153, 0.24)',
-      }
+      // Green belongs to the status above; this button ends the connection.
+      return '#fff3e2'
+    case 'busy':
     case 'warning':
-      return {
-        color: '#fbbf24',
-        ring: ['#fde68a', '#f59e0b', '#fbbf24'],
-        glow: 'rgba(251, 191, 36, 0.35)',
-        drop: '0 16px 40px rgba(0, 0, 0, 0.45)',
-        hoverDrop:
-          '0 20px 46px rgba(0, 0, 0, 0.5), 0 0 36px rgba(251, 191, 36, 0.16)',
-      }
+      return YELLOW
     case 'failed':
-      return {
-        color: '#ff8a80',
-        ring: ['#fda4af', '#ef4444', '#fb923c'],
-        glow: 'rgba(239, 68, 68, 0.35)',
-        drop: '0 16px 40px rgba(0, 0, 0, 0.45)',
-        hoverDrop:
-          '0 20px 46px rgba(0, 0, 0, 0.5), 0 0 36px rgba(239, 68, 68, 0.16)',
-      }
+      return CORAL
     case 'unavailable':
-      return {
-        color: 'rgba(255, 255, 255, 0.4)',
-        ring: [
-          'rgba(255, 255, 255, 0.16)',
-          'rgba(255, 255, 255, 0.24)',
-          'rgba(255, 255, 255, 0.16)',
-        ],
-        glow: 'transparent',
-        drop: '0 12px 30px rgba(0, 0, 0, 0.35)',
-        hoverDrop: '0 12px 30px rgba(0, 0, 0, 0.35)',
-      }
+      return isLightTheme(theme) ? '#eee3d5' : '#d8cabb'
     default:
-      return {
-        color: brandColor(theme),
-        ring: ['#38bdf8', '#5b8def', '#818cf8'],
-        glow: 'rgba(91, 141, 239, 0.45)',
-        drop: '0 16px 40px rgba(0, 0, 0, 0.45)',
-        hoverDrop:
-          '0 20px 46px rgba(0, 0, 0, 0.5), 0 0 36px rgba(91, 141, 239, 0.2)',
-      }
+      return ORANGE
   }
 }
 
-const RING_MASK =
-  'radial-gradient(farthest-side, transparent calc(100% - 4.5px), #000 calc(100% - 4px))'
-
-// Round glass connect button with a gradient ring. The ring and glow are
-// siblings of the <button> so they never count as overflow of the button,
-// and the ring colors are registered custom properties (see index.scss) so
-// state changes fade instead of snapping.
+// The connect button is the logo itself: the cloud carries the label, and the
+// cat behind it sleeps, peeks out while connecting and wakes up once connected.
 export const PowerButton = ({
   tone,
   label,
@@ -169,147 +78,125 @@ export const PowerButton = ({
   compact = false,
   onClick,
 }: PowerButtonProps) => {
-  const busy = tone === 'busy'
-  const size = compact ? { xs: 112, sm: 116 } : { xs: 136, sm: 156 }
+  const awake = tone === 'connected' || tone === 'warning'
 
   return (
-    <Box
-      className="pewpew-power-wrap"
-      sx={(theme) => {
-        const style = toneStyle(theme, tone)
-        return {
-          '--pp-ring-a': style.ring[0],
-          '--pp-ring-b': style.ring[1],
-          '--pp-ring-c': style.ring[2],
-          position: 'relative',
-          isolation: 'isolate',
-          flexShrink: 0,
-          width: size,
-          height: size,
-          m: '10px',
-          transition:
-            '--pp-ring-a 450ms ease, --pp-ring-b 450ms ease, --pp-ring-c 450ms ease',
-          '& .pp-glow': {
-            position: 'absolute',
-            // Explicit offsets instead of `inset` for older macOS WebKit.
-            top: -24,
-            right: -24,
-            bottom: -24,
-            left: -24,
-            zIndex: 0,
-            borderRadius: '50%',
-            pointerEvents: 'none',
-            background: `radial-gradient(closest-side, transparent 80%, ${style.glow} 89%, transparent 100%)`,
-            opacity: busy ? 1 : 0,
-            transition: 'opacity 320ms ease',
-            animation: busy ? `${breathe} 1.8s ease-in-out infinite` : 'none',
-          },
-          '& .pp-ring': {
-            position: 'absolute',
-            top: -9,
-            right: -9,
-            bottom: -9,
-            left: -9,
-            zIndex: 1,
-            borderRadius: '50%',
-            pointerEvents: 'none',
-            background:
-              'conic-gradient(from 210deg, var(--pp-ring-a), var(--pp-ring-b), var(--pp-ring-c), var(--pp-ring-a))',
-            WebkitMask: RING_MASK,
-            mask: RING_MASK,
-            animation: busy ? `${spin} 1.4s linear infinite` : 'none',
-          },
-          [reducedMotion]: {
-            '& .pp-glow': { animation: 'none', opacity: busy ? 0.7 : 0 },
-            '& .pp-ring': { animation: 'none' },
-          },
-        }
-      }}
+    <ButtonBase
+      disableRipple
+      disabled={disabled}
+      onClick={onClick}
+      data-tone={tone}
+      className="pewpew-power"
+      sx={(theme) => ({
+        position: 'relative',
+        flexShrink: 0,
+        width: compact ? 164 : { xs: 200, sm: 216 },
+        // Only the drawing itself reacts, not the empty corners around it.
+        pointerEvents: 'none',
+        '&:not(.Mui-disabled) :is(.pp-pill, path, circle)': {
+          pointerEvents: 'auto',
+        },
+        borderRadius: '40px',
+        color: INK,
+
+        // Doubled class so it outranks the shell-wide :focus-visible rule.
+        '&.Mui-focusVisible.Mui-focusVisible': {
+          outline: `2.5px solid ${brandColor(theme)} !important`,
+          outlineOffset: '4px',
+        },
+        '& svg.pp-art': {
+          display: 'block',
+          width: '100%',
+          stroke: INK,
+          strokeLinecap: 'round',
+          strokeLinejoin: 'round',
+        },
+        '& .pp-cat': {
+          transform: awake ? 'none' : DOZE,
+          transition: 'transform 420ms cubic-bezier(0.34, 1.5, 0.64, 1)',
+          animation:
+            tone === 'busy' ? `${peek} 1.3s ease-in-out infinite` : 'none',
+        },
+        '&:hover:not(.Mui-disabled) .pp-cat': {
+          transform: awake ? 'none' : 'translateY(34px)',
+        },
+        '&:hover:not(.Mui-disabled) .pp-pill': { filter: 'brightness(1.06)' },
+        '&:active .pp-pill': {
+          transform: 'translate(-50%, 2px)',
+          boxShadow: `0 1px 0 ${INK} !important`,
+        },
+        '& .pp-fur': {
+          fill: tone === 'unavailable' ? '#e3cfb8' : ORANGE,
+          transition: 'fill 240ms ease',
+        },
+        '& .pp-cloud': { fill: isLightTheme(theme) ? '#ffffff' : '#fbe9d3' },
+        '& .pp-pill': {
+          position: 'absolute',
+          left: '50%',
+          bottom: '9.5%',
+          transform: 'translateX(-50%)',
+          boxSizing: 'border-box',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          gap: 0.75,
+          minWidth: compact ? 96 : 124,
+          maxWidth: '78%',
+          minHeight: compact ? 30 : 38,
+          px: 1.5,
+          borderRadius: 999,
+          border: `2px solid ${INK}`,
+          bgcolor: pillColor(theme, tone),
+          color: tone === 'unavailable' ? '#7a6250' : INK,
+          boxShadow:
+            tone === 'unavailable' || tone === 'busy'
+              ? 'none'
+              : `0 3px 0 ${INK} !important`,
+          fontSize: compact ? 13.5 : 16,
+          fontWeight: 800,
+          lineHeight: 1.2,
+          textAlign: 'center',
+          transition: 'background-color 240ms ease',
+          '& .MuiSvgIcon-root': { fontSize: compact ? 18 : 21 },
+        },
+        [reducedMotion]: {
+          '& .pp-cat': { animation: 'none', transition: 'none' },
+        },
+      })}
     >
-      <Box component="span" aria-hidden className="pp-glow" />
-      <Box component="span" aria-hidden className="pp-ring" />
-      <ButtonBase
-        disableRipple
-        disabled={disabled}
-        onClick={onClick}
-        data-tone={tone}
-        className="pewpew-power"
-        sx={(theme) => {
-          const light = isLightTheme(theme)
-          const style = toneStyle(theme, tone)
-          const highlight = light ? LIGHT_HIGHLIGHT : DARK_HIGHLIGHT
-          return {
-            position: 'absolute',
-            top: 0,
-            right: 0,
-            bottom: 0,
-            left: 0,
-            zIndex: 2,
-            borderRadius: '50%',
-            display: 'flex',
-            flexDirection: 'column',
-            alignItems: 'center',
-            justifyContent: 'center',
-            px: 2,
-            textAlign: 'center',
-            color: style.color,
-            background: light
-              ? tone === 'unavailable'
-                ? 'radial-gradient(circle at 50% 30%, rgba(255, 255, 255, 0.8), rgba(240, 244, 250, 0.62))'
-                : 'radial-gradient(circle at 50% 30%, #ffffff 0%, rgba(244, 247, 255, 0.95) 55%, rgba(226, 235, 255, 0.9) 100%)'
-              : tone === 'unavailable'
-                ? 'radial-gradient(circle at 50% 30%, rgba(255, 255, 255, 0.08), rgba(255, 255, 255, 0.03))'
-                : 'radial-gradient(circle at 50% 30%, rgba(255, 255, 255, 0.17) 0%, rgba(255, 255, 255, 0.07) 60%, rgba(255, 255, 255, 0.04) 100%)',
-            border: `1px solid ${light ? alpha('#ffffff', 0.9) : alpha('#ffffff', 0.12)}`,
-            boxShadow: `${style.drop}, ${highlight} !important`,
-            transition:
-              'transform 180ms ease, color 320ms ease, box-shadow 320ms ease',
-            '&:hover': {
-              transform: 'translateY(-2px)',
-              boxShadow: `${style.hoverDrop}, ${highlight} !important`,
-            },
-            '&:active': { transform: 'scale(0.98)' },
-            '&.Mui-disabled': { color: style.color },
-            // Doubled class so it outranks the shell-wide :focus-visible rule.
-            '&.Mui-focusVisible.Mui-focusVisible': {
-              outline: `2px solid ${alpha(brandColor(theme), 0.75)} !important`,
-              outlineOffset: '14px',
-            },
-            '& .pp-icon': {
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              height: compact ? 34 : { xs: 38, sm: 44 },
-              '& .MuiSvgIcon-root': {
-                fontSize: compact ? 34 : { xs: 38, sm: 44 },
-              },
-            },
-            '& .pp-label': {
-              mt: 0.5,
-              maxWidth: compact ? 84 : { xs: 100, sm: 116 },
-              fontSize: compact ? 14 : { xs: 15, sm: 16 },
-              fontWeight: 800,
-              lineHeight: 1.25,
-              overflowWrap: 'anywhere',
-            },
-            [reducedMotion]: {
-              transition: 'color 320ms ease, box-shadow 320ms ease',
-              '&:hover, &:active': { transform: 'none' },
-            },
-          }
-        }}
-      >
-        <Box component="span" className="pp-icon">
-          {spinning ? (
-            <CircularProgress size={34} thickness={3.8} color="inherit" />
+      <svg className="pp-art" viewBox="58 160 1144 906" aria-hidden>
+        <g className="pp-cat">
+          <path d={HEAD} fill={INK} strokeWidth="108" />
+          <path d={HEAD} className="pp-fur" stroke="none" />
+          {awake ? (
+            <>
+              <circle cx="316" cy="527" r="32" fill={INK} stroke="none" />
+              <circle cx="595" cy="473" r="32" fill={INK} stroke="none" />
+              <path
+                d="M402 556C408 584 455 592 466 547C478 586 522 580 526 533"
+                fill="none"
+                strokeWidth="27"
+              />
+            </>
           ) : (
-            <PowerSettingsNewRounded />
+            <path
+              d="M276 520C288 552 338 548 348 512M558 466C572 500 622 494 632 456"
+              fill="none"
+              strokeWidth="27"
+            />
           )}
-        </Box>
-        <Box component="span" className="pp-label">
-          {label}
-        </Box>
-      </ButtonBase>
-    </Box>
+        </g>
+        <path d={CLOUD} fill={INK} strokeWidth="108" />
+        <path d={CLOUD} className="pp-cloud" stroke="none" />
+      </svg>
+      <span className="pp-pill">
+        {spinning ? (
+          <CircularProgress size={18} thickness={5} color="inherit" />
+        ) : (
+          <PowerSettingsNewRounded />
+        )}
+        <span>{label}</span>
+      </span>
+    </ButtonBase>
   )
 }

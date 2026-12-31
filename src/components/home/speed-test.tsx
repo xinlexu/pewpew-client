@@ -10,22 +10,21 @@ import {
   LinearProgress,
   Stack,
   Typography,
-  alpha,
   keyframes,
 } from '@mui/material'
-import { useCallback, useEffect, useId, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { getConnections } from 'tauri-plugin-mihomo-api'
 
 import {
-  brandColor,
   dialogBackdropSx,
   dialogPaperSx,
   hairlineColor,
-  isLightTheme,
+  insetColor,
   pillButtonSx,
   reducedMotion,
   strongMutedColor,
+  ORANGE,
 } from '@/components/home/pewpew-ui'
 import { cancelSpeedTest, runSpeedTest } from '@/services/cmds'
 
@@ -66,7 +65,6 @@ const ARC = `M ${point(210)} A ${RADIUS} ${RADIUS} 0 1 1 ${point(-30)}`
 const GAUGE_HEIGHT = CENTER + RADIUS * 0.5 + STROKE
 
 const Gauge = ({ mbps, phase }: { mbps: number; phase: Phase }) => {
-  const gradientId = useId()
   const { t } = useTranslation()
   const fraction = phase === 'failed' ? 0 : gaugeFraction(mbps)
   return (
@@ -77,13 +75,6 @@ const Gauge = ({ mbps, phase }: { mbps: number; phase: Phase }) => {
         aria-hidden
         sx={{ width: SIZE, height: GAUGE_HEIGHT, display: 'block' }}
       >
-        <defs>
-          <linearGradient id={gradientId} x1="0" y1="0" x2="1" y2="0">
-            <stop offset="0%" stopColor="#4f7cff" />
-            <stop offset="55%" stopColor="#22b8f0" />
-            <stop offset="100%" stopColor="#21c27a" />
-          </linearGradient>
-        </defs>
         <Box
           component="path"
           d={ARC}
@@ -91,16 +82,14 @@ const Gauge = ({ mbps, phase }: { mbps: number; phase: Phase }) => {
           strokeWidth={STROKE}
           strokeLinecap="round"
           sx={(theme) => ({
-            stroke: isLightTheme(theme)
-              ? alpha('#0f1e46', 0.08)
-              : alpha('#ffffff', 0.1),
+            stroke: hairlineColor(theme),
           })}
         />
         <Box
           component="path"
           d={ARC}
           fill="none"
-          stroke={`url(#${gradientId})`}
+          stroke={ORANGE}
           strokeWidth={STROKE}
           strokeLinecap="round"
           pathLength={100}
@@ -319,7 +308,7 @@ export const SpeedTestDialog = ({
                   fontSize: 13,
                   fontWeight: 700,
                   border: `1px solid ${hairlineColor(theme)}`,
-                  bgcolor: alpha(brandColor(theme), 0.06),
+                  bgcolor: insetColor(theme),
                 },
               })}
             >

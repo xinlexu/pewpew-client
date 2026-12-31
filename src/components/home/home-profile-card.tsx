@@ -17,7 +17,6 @@ import {
   Stack,
   TextField,
   Typography,
-  alpha,
 } from '@mui/material'
 import { listen, TauriEvent } from '@tauri-apps/api/event'
 import { readText } from '@tauri-apps/plugin-clipboard-manager'
@@ -37,13 +36,12 @@ import {
 } from 'react'
 import { useTranslation } from 'react-i18next'
 
-import pewpewLogo from '@/assets/pewpew-logo.jpg'
+import pewpewLogo from '@/assets/pewpew-logo.svg'
 import {
   brandColor,
-  glassFieldSx,
-  glassOutlinedButtonSx,
+  fieldSx,
+  logoSx,
   iconTileSx,
-  isLightTheme,
   pillButtonSx,
   surfaceSx,
 } from '@/components/home/pewpew-ui'
@@ -51,6 +49,7 @@ import {
   refreshConnectionState,
   useConnectionState,
 } from '@/hooks/use-connection-state'
+import { rememberRouteBeforeUpdate } from '@/hooks/use-removed-route-notice'
 import { useAppData, useAppRefreshers } from '@/providers/app-data-context'
 import {
   calcuProxies,
@@ -76,7 +75,8 @@ import {
 interface HomeProfileCardProps {
   current: IProfileItem | null | undefined
   onProfileUpdated?: () => void | Promise<void>
-  onSyncingChange?: (syncing: boolean) => void
+  // `connected`: routes update while the connection stays usable.
+  onSyncingChange?: (syncing: boolean, connected: boolean) => void
   busy?: boolean
   // 'onboarding' shows the full import form for first-time users.
   variant?: 'onboarding' | 'compact'
@@ -182,10 +182,10 @@ export const HomeProfileCard = ({
     return updated || t('home.pewpew.subscription.imported')
   }, [current, i18n.language, t])
 
-  const setSyncingState = (value: boolean) => {
+  const setSyncingState = (value: boolean, connected = false) => {
     syncingRef.current = value
     setSyncing(value)
-    onSyncingChange?.(value)
+    onSyncingChange?.(value, connected)
   }
 
   const setYamlDragActive = (value: boolean) => {
@@ -193,10 +193,9 @@ export const HomeProfileCard = ({
     setDragActive(value)
   }
 
-  const refreshSubscription = async () => {
+  const refreshSubscription = async (reloadCore = true) => {
     await onProfileUpdated?.()
-    const enhanced = await enhanceProfiles()
-    if (!enhanced) {
+    if (reloadCore && !(await enhanceProfiles())) {
       throw new Error('route enhancement failed')
     }
     await onProfileUpdated?.()
@@ -346,21 +345,31 @@ export const HomeProfileCard = ({
       return
     }
 
-    setSyncingState(true)
+    // The core takes the new routes over in place and keeps the selected one, so
+    // a running connection stays up, as it does for the update at startup.
+    const connected = networkEnabled || networkConfigEnabled
+    const success = connected
+      ? 'home.pewpew.subscription.updateSuccessConnected'
+      : 'home.pewpew.subscription.updateSuccess'
+    setSyncingState(true, connected)
 
     try {
       setStatusKey('home.pewpew.subscription.updating')
+      await rememberRouteBeforeUpdate(current.uid)
       await updateProfile(current.uid, current.option)
-      await closeNetworkBeforeSync()
-      await refreshSubscription()
-      setStatusKey('home.pewpew.subscription.updateSuccess')
-      showNotice.success(t('home.pewpew.subscription.updateSuccess'))
+      await refreshSubscription(!connected)
+      if (connected) setStatusMessage({ type: 'empty' })
+      else setStatusKey(success)
+      showNotice.success(t(success))
     } catch (err) {
       console.error('[PewPew] 线路更新失败:', err)
+      // Without any route the traffic would go out directly.
+      if (err instanceof Error && err.message === 'no-routes')
+        await closeNetworkBeforeSync().catch(console.error)
       setStatusKey('home.pewpew.subscription.updateFailed')
       showNotice.error(t('home.pewpew.subscription.updateFailed'))
     } finally {
-      setSyncingState(false)
+      setSyncingState(false, connected)
     }
   })
 
@@ -723,7 +732,7 @@ export const HomeProfileCard = ({
           }}
           sx={(theme) => ({
             '& .MuiOutlinedInput-root': {
-              ...glassFieldSx(theme),
+              ...fieldSx(theme),
               minHeight: 44,
             },
           })}
@@ -783,12 +792,6 @@ export const HomeProfileCard = ({
   )
 
   if (isOnboarding) {
-    const steps = [
-      t('home.pewpew.onboarding.stepPaste'),
-      t('home.pewpew.onboarding.stepImport'),
-      t('home.pewpew.onboarding.stepConnect'),
-    ]
-
     return (
       <Box
         component="section"
@@ -808,20 +811,7 @@ export const HomeProfileCard = ({
               pt: { xs: 0.5, sm: 1 },
             }}
           >
-            <Box
-              component="img"
-              src={pewpewLogo}
-              alt=""
-              sx={(theme) => ({
-                width: 64,
-                height: 64,
-                borderRadius: '20px',
-                objectFit: 'cover',
-                boxShadow: isLightTheme(theme)
-                  ? '0 14px 30px rgba(36, 87, 214, 0.3) !important'
-                  : '0 14px 30px rgba(0, 0, 0, 0.45) !important',
-              })}
-            />
+            <Box component="img" src={pewpewLogo} alt="" sx={logoSx(88)} />
             <Box>
               <Typography
                 id="pewpew-onboarding-title"
@@ -839,65 +829,6 @@ export const HomeProfileCard = ({
                 {t('home.pewpew.onboarding.description')}
               </Typography>
             </Box>
-          </Stack>
-
-          <Stack
-            component="ol"
-            direction={{ xs: 'column', sm: 'row' }}
-            spacing={1}
-            sx={{
-              m: 0,
-              p: 0,
-              listStyle: 'none',
-              justifyContent: 'center',
-              alignItems: 'center',
-            }}
-          >
-            {steps.map((step, index) => (
-              <Stack
-                key={step}
-                component="li"
-                direction="row"
-                spacing={1}
-                sx={(theme) => ({
-                  alignItems: 'center',
-                  minWidth: 0,
-                  pl: 0.75,
-                  pr: 1.5,
-                  py: 0.6,
-                  borderRadius: 999,
-                  bgcolor: isLightTheme(theme)
-                    ? alpha('#ffffff', 0.6)
-                    : alpha('#ffffff', 0.05),
-                  border: `1px solid ${
-                    isLightTheme(theme)
-                      ? alpha('#ffffff', 0.9)
-                      : alpha('#ffffff', 0.08)
-                  }`,
-                })}
-              >
-                <Box
-                  sx={(theme) => ({
-                    width: 24,
-                    height: 24,
-                    borderRadius: '50%',
-                    flexShrink: 0,
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    fontSize: 13,
-                    fontWeight: 800,
-                    color: brandColor(theme),
-                    bgcolor: alpha(brandColor(theme), 0.12),
-                  })}
-                >
-                  {index + 1}
-                </Box>
-                <Typography variant="body2" sx={{ fontWeight: 600 }}>
-                  {step}
-                </Typography>
-              </Stack>
-            ))}
           </Stack>
 
           {importForm}
@@ -933,7 +864,7 @@ export const HomeProfileCard = ({
             spacing={1.25}
             sx={{ alignItems: 'center', minWidth: 0 }}
           >
-            <Box aria-hidden sx={(theme) => iconTileSx(theme, 40)}>
+            <Box aria-hidden sx={iconTileSx(40)}>
               {isRemote ? <CloudSyncOutlined /> : <DescriptionOutlined />}
             </Box>
             <Box sx={{ minWidth: 0 }}>
@@ -975,7 +906,7 @@ export const HomeProfileCard = ({
                     <UpdateOutlined />
                   )
                 }
-                sx={[glassOutlinedButtonSx, { px: 2 }]}
+                sx={{ ...pillButtonSx, px: 2 }}
               >
                 {t('home.pewpew.subscription.update')}
               </Button>

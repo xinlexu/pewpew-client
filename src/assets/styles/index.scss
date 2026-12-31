@@ -15,12 +15,12 @@ body {
 }
 
 :root {
-  --primary-main: #5b5c9d;
+  --primary-main: #b1430b;
   --text-primary: #1f1f1f;
   --selection-color: #f5f5f5;
   --scroller-color: #8c8c8c;
-  --background-color: #f5f5f5;
-  --background-color-alpha: rgba(24, 103, 192, 0.1);
+  --background-color: #fef3e2;
+  --background-color-alpha: rgba(177, 67, 11, 0.1);
   --border-radius: 8px;
 }
 
@@ -44,24 +44,6 @@ body {
 
 body {
   overflow: hidden;
-}
-
-// Ring colors of the PewPew connect button; registering them lets the ring
-// fade between states instead of snapping.
-@property --pp-ring-a {
-  syntax: '<color>';
-  inherits: true;
-  initial-value: #38bdf8;
-}
-@property --pp-ring-b {
-  syntax: '<color>';
-  inherits: true;
-  initial-value: #2457d6;
-}
-@property --pp-ring-c {
-  syntax: '<color>';
-  inherits: true;
-  initial-value: #6366f1;
 }
 
 // Keyboard focus ring for PewPew surfaces; the theme resets outlines globally.

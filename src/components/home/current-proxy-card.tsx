@@ -33,11 +33,12 @@ import {
 import { useTranslation } from 'react-i18next'
 
 import {
-  glassFieldSx,
-  glassMenuPaperSx,
+  fieldSx,
+  menuPaperSx,
   isLightTheme,
   sectionLabelSx,
   toneTextColor,
+  insetColor,
 } from '@/components/home/pewpew-ui'
 import { useProfiles } from '@/hooks/use-profiles'
 import { useProxySelection } from '@/hooks/use-proxy-selection'
@@ -286,7 +287,7 @@ export const CurrentProxyCard = ({
   }, [groupName, onDelayUpdated])
 
   const selectSx = {
-    ...glassFieldSx(theme),
+    ...fieldSx(theme),
     height: 46,
     '& .MuiSelect-select': {
       display: 'flex',
@@ -299,14 +300,12 @@ export const CurrentProxyCard = ({
     flexShrink: 0,
     height: 22,
     fontWeight: 700,
-    bgcolor: isLightTheme(theme)
-      ? alpha('#ffffff', 0.7)
-      : alpha('#ffffff', 0.04),
-    // Palette greens and ambers are too light for small text on white glass.
+    bgcolor: 'transparent',
+    // Palette greens and ambers are too light for small text on white.
     ...(isLightTheme(theme) && {
       '&.MuiChip-colorSuccess': {
-        color: '#0b7a50',
-        borderColor: alpha('#0b7a50', 0.45),
+        color: theme.palette.success.main,
+        borderColor: alpha(theme.palette.success.main, 0.45),
       },
       '&.MuiChip-colorWarning': {
         color: toneTextColor(theme, 'warning'),
@@ -328,9 +327,7 @@ export const CurrentProxyCard = ({
     fontWeight: 700,
     color: 'text.secondary',
     // Opaque enough that rows scrolling underneath stay hidden.
-    bgcolor: isLightTheme(theme)
-      ? alpha('#f4f7ff', 0.96)
-      : alpha('#1b2440', 0.98),
+    bgcolor: insetColor(theme),
   }
 
   const selectedDelay = currentLine
@@ -502,7 +499,7 @@ export const CurrentProxyCard = ({
               autoFocus: !searchable,
               slotProps: {
                 paper: {
-                  sx: [glassMenuPaperSx, { maxHeight: 340 }],
+                  sx: [menuPaperSx, { maxHeight: 340 }],
                 },
               },
             }}
@@ -541,7 +538,7 @@ export const CurrentProxyCard = ({
                       ),
                     },
                   }}
-                  sx={{ '& .MuiOutlinedInput-root': glassFieldSx(theme) }}
+                  sx={{ '& .MuiOutlinedInput-root': fieldSx(theme) }}
                 />
               </ListSubheader>
             )}

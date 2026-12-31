@@ -1,17 +1,13 @@
 import {
   BuildRounded,
-  CheckCircleRounded,
   CheckRounded,
   CloseRounded,
   ContentCopyRounded,
-  ErrorOutlineRounded,
-  RateReviewOutlined,
   WarningAmberRounded,
 } from '@mui/icons-material'
 import {
   Box,
   Button,
-  CircularProgress,
   Dialog,
   DialogActions,
   DialogContent,
@@ -30,24 +26,29 @@ import {
 import type { Theme } from '@mui/material/styles'
 import { useQuery } from '@tanstack/react-query'
 import { getVersion } from '@tauri-apps/api/app'
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 
-import pewpewLogo from '@/assets/pewpew-logo.jpg'
+import pewpewLogo from '@/assets/pewpew-logo.svg'
 import wechatQr from '@/assets/pewpew-wechat-qr.png'
 import {
   PEWPEW_WECHAT_ID,
   WECHAT_GREEN,
-  brandColor,
   copyToClipboard,
   dialogBackdropSx,
   dialogPaperSx,
   hairlineColor,
+  insetColor,
+  lineColor,
   isLightTheme,
   pillButtonSx,
   reducedMotion,
   segmentedControlSx,
+  INK,
+  ORANGE,
+  solidEdge,
+  logoSx,
 } from '@/components/home/pewpew-ui'
 import { UpdateStatus } from '@/components/home/pewpew-update'
 import { useI18n } from '@/hooks/use-i18n'
@@ -306,7 +307,7 @@ export const PreferencesDialog = ({
           {t('home.pewpew.diagnostics.copy')}
         </Button>
         <Button
-          variant="contained"
+          variant="outlined"
           onClick={onClose}
           sx={{ ...pillButtonSx, ml: '0 !important' }}
         >
@@ -399,16 +400,15 @@ const pewpewSwitchSx = (theme: Theme) => ({
       transform: 'translateX(18px)',
       color: '#fff',
       '& + .MuiSwitch-track': {
-        bgcolor: brandColor(theme),
+        bgcolor: ORANGE,
         opacity: 1,
       },
     },
     '&.Mui-disabled': {
-      color: theme.palette.mode === 'light' ? '#f1f5f9' : '#6b7280',
+      color: theme.palette.mode === 'light' ? '#fbf3e8' : '#8a7462',
       '& + .MuiSwitch-track': {
         opacity: 1,
-        bgcolor:
-          theme.palette.mode === 'light' ? '#e5e7eb' : 'rgba(255,255,255,0.12)',
+        bgcolor: hairlineColor(theme),
       },
     },
   },
@@ -416,13 +416,15 @@ const pewpewSwitchSx = (theme: Theme) => ({
     width: 18,
     height: 18,
     bgcolor: '#fff',
-    boxShadow: '0 1px 4px rgba(15,23,42,0.28) !important',
+    border: `1.5px solid ${INK}`,
+    boxSizing: 'border-box',
   },
   '& .MuiSwitch-track': {
     borderRadius: 999,
     opacity: 1,
-    bgcolor:
-      theme.palette.mode === 'light' ? '#cbd5e1' : 'rgba(255,255,255,0.22)',
+    boxSizing: 'border-box',
+    border: `1.5px solid ${isLightTheme(theme) ? '#b89873' : '#b08a66'}`,
+    bgcolor: isLightTheme(theme) ? '#eadac5' : '#4d392b',
   },
 })
 
@@ -430,13 +432,11 @@ export const AboutDialog = ({
   open,
   onClose,
   onOpenWechat,
-  onFeedback,
   onOpenUpdate,
 }: {
   open: boolean
   onClose: () => void
   onOpenWechat: () => void
-  onFeedback: () => void
   onOpenUpdate: () => void
 }) => {
   const { t } = useTranslation()
@@ -467,18 +467,7 @@ export const AboutDialog = ({
       <DialogContent dividers sx={{ px: { xs: 2, sm: 3 } }}>
         <Stack spacing={2.25}>
           <Stack direction="row" spacing={1.75} sx={{ alignItems: 'center' }}>
-            <Box
-              component="img"
-              src={pewpewLogo}
-              alt=""
-              sx={{
-                width: 56,
-                height: 56,
-                borderRadius: '16px',
-                objectFit: 'cover',
-                flexShrink: 0,
-              }}
-            />
+            <Box component="img" src={pewpewLogo} alt="" sx={logoSx(68)} />
             <Box sx={{ minWidth: 0 }}>
               <Typography variant="subtitle1" sx={{ fontWeight: 800 }}>
                 {t('home.pewpew.about.clientName')}
@@ -549,7 +538,7 @@ export const AboutDialog = ({
               borderRadius: '14px',
               px: 1.5,
               py: 1,
-              bgcolor: alpha(brandColor(theme), 0.06),
+              bgcolor: insetColor(theme),
             })}
           >
             <Typography variant="body2" sx={{ fontWeight: 600 }}>
@@ -562,14 +551,7 @@ export const AboutDialog = ({
         </Stack>
       </DialogContent>
       <DialogActions sx={{ px: 3, py: 2 }}>
-        <Button
-          onClick={onFeedback}
-          startIcon={<RateReviewOutlined />}
-          sx={{ ...pillButtonSx, mr: 'auto' }}
-        >
-          {t('home.pewpew.support.feedbackTitle')}
-        </Button>
-        <Button variant="contained" onClick={onClose} sx={pillButtonSx}>
+        <Button variant="outlined" onClick={onClose} sx={pillButtonSx}>
           {t('home.pewpew.about.close')}
         </Button>
       </DialogActions>
@@ -582,61 +564,63 @@ const qrIn = keyframes`
   to { opacity: 1; transform: none; }
 `
 
-export type SupportMode = 'wechat' | 'feedback'
+// Says "copied" for a moment in place of its label.
+const CopyButton = ({
+  label,
+  copy,
+  variant = 'text',
+}: {
+  label: string
+  variant?: 'text' | 'contained'
+  // Resolves false when nothing was copied.
+  copy: () => Promise<boolean>
+}) => {
+  const { t } = useTranslation()
+  const [copied, setCopied] = useState(false)
+  const timerRef = useRef<number | undefined>(undefined)
 
-type DiagnosticsCopy = 'copying' | 'copied' | 'failed'
+  useEffect(() => () => window.clearTimeout(timerRef.current), [])
 
-// WeChat QR for support. In feedback mode it first copies the diagnostics so
-// the user can paste them into the chat.
+  const handleClick = async () => {
+    if (!(await copy())) {
+      showNotice.error(t('home.pewpew.diagnostics.copyFailed'))
+      return
+    }
+    setCopied(true)
+    window.clearTimeout(timerRef.current)
+    timerRef.current = window.setTimeout(() => setCopied(false), 1800)
+  }
+
+  return (
+    <Button
+      size="small"
+      variant={variant}
+      onClick={() => void handleClick()}
+      startIcon={copied ? <CheckRounded /> : <ContentCopyRounded />}
+      aria-live="polite"
+      sx={{
+        ...pillButtonSx,
+        px: 1.5,
+        ...(copied && variant === 'text' && { color: 'success.main' }),
+      }}
+    >
+      {copied ? t('home.pewpew.support.copied') : label}
+    </Button>
+  )
+}
+
+// The one place to reach support: the WeChat QR code, and the diagnostics to
+// paste into the chat when something is wrong.
 export const SupportDialog = ({
   open,
-  mode,
   onClose,
-  onReport,
   copyDiagnostics,
 }: {
   open: boolean
-  mode: SupportMode
   onClose: () => void
-  // Switches to the feedback mode.
-  onReport: () => void
-  // Copies the diagnostics without a notice; resolves true when copied.
   copyDiagnostics: () => Promise<boolean>
 }) => {
   const { t } = useTranslation()
-  const [diagnostics, setDiagnostics] = useState<DiagnosticsCopy>('copying')
-  const [idCopied, setIdCopied] = useState(false)
-  const copyRef = useRef(copyDiagnostics)
-  const idTimerRef = useRef<number | undefined>(undefined)
-
-  useEffect(() => {
-    copyRef.current = copyDiagnostics
-  }, [copyDiagnostics])
-
-  useEffect(() => () => window.clearTimeout(idTimerRef.current), [])
-
-  const runCopy = useCallback(async () => {
-    setDiagnostics('copying')
-    const copied = await copyRef.current().catch(() => false)
-    setDiagnostics(copied ? 'copied' : 'failed')
-  }, [])
-
-  useEffect(() => {
-    if (open && mode === 'feedback') queueMicrotask(() => void runCopy())
-  }, [mode, open, runCopy])
-
-  const copyId = async () => {
-    try {
-      await copyToClipboard(PEWPEW_WECHAT_ID)
-      setIdCopied(true)
-      window.clearTimeout(idTimerRef.current)
-      idTimerRef.current = window.setTimeout(() => setIdCopied(false), 1800)
-    } catch {
-      showNotice.error(t('home.pewpew.diagnostics.copyFailed'))
-    }
-  }
-
-  const feedback = mode === 'feedback'
 
   return (
     <Dialog
@@ -651,79 +635,20 @@ export const SupportDialog = ({
       }}
     >
       <DialogHeader
-        title={t(
-          feedback
-            ? 'home.pewpew.support.feedbackTitle'
-            : 'home.pewpew.support.wechatTitle',
-        )}
+        title={t('home.pewpew.support.title')}
         closeLabel={t('home.pewpew.about.close')}
         onClose={onClose}
       />
-      <DialogContent sx={{ px: { xs: 2, sm: 3 }, pb: 1 }}>
+      <DialogContent sx={{ px: { xs: 2, sm: 3 }, pb: 3 }}>
         <Stack spacing={2} sx={{ alignItems: 'center' }}>
-          {feedback && (
-            <Stack
-              component="ol"
-              spacing={1}
-              sx={{ alignSelf: 'stretch', m: 0, pl: 0, listStyle: 'none' }}
-            >
-              <FeedbackStep index={1}>
-                <Stack
-                  direction="row"
-                  spacing={0.75}
-                  role="status"
-                  sx={{ alignItems: 'center', flexWrap: 'wrap' }}
-                >
-                  {diagnostics === 'copying' ? (
-                    <CircularProgress size={14} thickness={5} />
-                  ) : diagnostics === 'copied' ? (
-                    <CheckCircleRounded
-                      sx={{ fontSize: 18, color: 'success.main' }}
-                    />
-                  ) : (
-                    <ErrorOutlineRounded
-                      sx={{ fontSize: 18, color: 'warning.main' }}
-                    />
-                  )}
-                  <span>
-                    {t(
-                      diagnostics === 'copying'
-                        ? 'home.pewpew.support.copying'
-                        : diagnostics === 'copied'
-                          ? 'home.pewpew.support.diagnosticsCopied'
-                          : 'home.pewpew.support.diagnosticsFailed',
-                    )}
-                  </span>
-                  {diagnostics === 'failed' && (
-                    <Button
-                      size="small"
-                      onClick={() => void runCopy()}
-                      sx={{ ...pillButtonSx, minWidth: 0, py: 0 }}
-                    >
-                      {t('home.pewpew.support.copyAgain')}
-                    </Button>
-                  )}
-                </Stack>
-              </FeedbackStep>
-              <FeedbackStep index={2}>
-                {t('home.pewpew.support.stepScan')}
-              </FeedbackStep>
-              <FeedbackStep index={3}>
-                {t('home.pewpew.support.stepDescribe')}
-              </FeedbackStep>
-            </Stack>
-          )}
-
           <Box
             sx={(theme) => ({
               p: 1.25,
               borderRadius: '20px',
               // Scanners need dark modules on white, in both themes.
               bgcolor: '#ffffff',
-              border: `1px solid ${hairlineColor(theme)}`,
-              boxShadow: isLightTheme(theme)
-                ? '0 10px 28px rgba(40, 70, 140, 0.14) !important'
-                : '0 10px 28px rgba(0, 0, 0, 0.45) !important',
+              border: `2.5px solid ${lineColor(theme)}`,
+              boxShadow: solidEdge(theme, 4),
               animation: `${qrIn} 320ms cubic-bezier(0.2, 0.8, 0.2, 1) both`,
               [reducedMotion]: { animation: 'none' },
             })}
@@ -753,84 +678,35 @@ export const SupportDialog = ({
             <Typography variant="body2" sx={{ fontWeight: 700 }}>
               {t('home.pewpew.support.wechatId', { id: PEWPEW_WECHAT_ID })}
             </Typography>
-            <Button
-              size="small"
-              onClick={() => void copyId()}
-              startIcon={idCopied ? <CheckRounded /> : <ContentCopyRounded />}
-              aria-live="polite"
-              sx={{
-                ...pillButtonSx,
-                color: idCopied ? 'success.main' : undefined,
-                transition: 'color 160ms ease',
-              }}
-            >
-              {t(
-                idCopied
-                  ? 'home.pewpew.support.copied'
-                  : 'home.pewpew.support.copyId',
-              )}
-            </Button>
+            <CopyButton
+              label={t('home.pewpew.support.copyId')}
+              copy={() =>
+                copyToClipboard(PEWPEW_WECHAT_ID).then(
+                  () => true,
+                  () => false,
+                )
+              }
+            />
+          </Stack>
+          <Divider flexItem />
+          <Stack spacing={1} sx={{ alignItems: 'center', textAlign: 'center' }}>
+            <Typography component="h3" sx={{ fontWeight: 800 }}>
+              {t('home.pewpew.support.problem')}
+            </Typography>
+            <Typography variant="body2" color="text.secondary">
+              {t('home.pewpew.support.problemHint')}
+            </Typography>
+            <CopyButton
+              variant="contained"
+              label={t('home.pewpew.diagnostics.copy')}
+              copy={copyDiagnostics}
+            />
           </Stack>
         </Stack>
       </DialogContent>
-      <DialogActions sx={{ px: 3, pb: 2.5 }}>
-        {!feedback && (
-          <Button
-            variant="text"
-            onClick={onReport}
-            sx={{ ...pillButtonSx, mr: 'auto' }}
-          >
-            {t('home.pewpew.support.report')}
-          </Button>
-        )}
-        <Button variant="contained" onClick={onClose} sx={pillButtonSx}>
-          {t('home.pewpew.about.close')}
-        </Button>
-      </DialogActions>
     </Dialog>
   )
 }
-
-const FeedbackStep = ({
-  index,
-  children,
-}: {
-  index: number
-  children: ReactNode
-}) => (
-  <Stack
-    component="li"
-    direction="row"
-    spacing={1.25}
-    sx={{ alignItems: 'flex-start' }}
-  >
-    <Box
-      aria-hidden
-      sx={(theme) => ({
-        width: 22,
-        height: 22,
-        flexShrink: 0,
-        borderRadius: '50%',
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        fontSize: 12,
-        fontWeight: 800,
-        color: brandColor(theme),
-        bgcolor: alpha(brandColor(theme), 0.12),
-      })}
-    >
-      {index}
-    </Box>
-    <Typography
-      variant="body2"
-      component="div"
-      sx={{ pt: 0.15, lineHeight: 1.55, minWidth: 0 }}
-    >
-      {children}
-    </Typography>
-  </Stack>
-)
 
 export type ConflictPrompt = {
   apps: string[]

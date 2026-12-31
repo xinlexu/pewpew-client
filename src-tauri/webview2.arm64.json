@@ -12,8 +12,10 @@
         "path": "./Microsoft.WebView2.FixedVersionRuntime.133.0.3065.92.arm64/"
       },
       "nsis": {
-        "displayLanguageSelector": true,
+        "displayLanguageSelector": false,
         "installerIcon": "icons/icon.ico",
+        "sidebarImage": "icons/installer-sidebar.bmp",
+        "headerImage": "icons/installer-header.bmp",
         "languages": ["SimpChinese", "English", "Russian"],
         "installMode": "perMachine",
         "template": "./packages/windows/installer.nsi"

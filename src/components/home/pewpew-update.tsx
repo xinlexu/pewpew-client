@@ -15,7 +15,6 @@ import {
   LinearProgress,
   Stack,
   Typography,
-  alpha,
   keyframes,
 } from '@mui/material'
 import type { DownloadEvent, Update } from '@tauri-apps/plugin-updater'
@@ -29,6 +28,7 @@ import {
   dialogBackdropSx,
   dialogPaperSx,
   hairlineColor,
+  insetColor,
   pillButtonSx,
   reducedMotion,
 } from '@/components/home/pewpew-ui'
@@ -260,7 +260,7 @@ export const UpdateDialog = ({
                 py: 0.5,
                 borderRadius: '14px',
                 border: `1px solid ${hairlineColor(theme)}`,
-                bgcolor: alpha(brandColor(theme), 0.04),
+                bgcolor: insetColor(theme),
                 fontSize: 14,
                 lineHeight: 1.6,
                 '& p': { my: 1 },

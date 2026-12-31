@@ -86,6 +86,9 @@ Var PewPewRestartService
 Var PewPewCoreCount
 Var PewPewProcessCount
 Var PewPewFlushError
+Var PewPewExisting
+Var PewPewLostDir
+Var PewPewLocationNote
 
 ; Setup log next to the client logs (%APPDATA%\<bundle id>\logs\installer.log).
 ; Every line is flushed to disk, so the last stage reached survives a forced power-off.
@@ -190,7 +193,7 @@ FunctionEnd
 !macroend
 
 Name "${PRODUCTNAME}"
-BrandingText "${COPYRIGHT}"
+BrandingText "${PRODUCTNAME} ${VERSION}  GPL-3.0"
 OutFile "${OUTFILE}"
 
 ; We don't actually use this value as default install path,
@@ -245,6 +248,7 @@ VIAddVersionKey "ProductVersion" "${VERSION}"
 ; Installer icon
 !if "${INSTALLERICON}" != ""
   !define MUI_ICON "${INSTALLERICON}"
+  !define MUI_UNICON "${INSTALLERICON}"
 !endif
 
 ; Installer sidebar image
@@ -256,6 +260,7 @@ VIAddVersionKey "ProductVersion" "${VERSION}"
 !if "${HEADERIMAGE}" != ""
   !define MUI_HEADERIMAGE
   !define MUI_HEADERIMAGE_BITMAP  "${HEADERIMAGE}"
+  !define MUI_HEADERIMAGE_RIGHT
 !endif
 
 ; Define registry key to store installer language
@@ -265,6 +270,8 @@ VIAddVersionKey "ProductVersion" "${VERSION}"
 
 ; Installer pages, must be ordered as they appear
 ; 1. Welcome Page
+!define MUI_WELCOMEPAGE_TITLE "$(pewpewWelcomeTitle)"
+!define MUI_WELCOMEPAGE_TEXT "$(pewpewWelcomeText)"
 !define MUI_PAGE_CUSTOMFUNCTION_PRE SkipIfPassive
 !insertmacro MUI_PAGE_WELCOME
 
@@ -331,6 +338,15 @@ Function PageReinstall
 
   nsis_tauri_utils::SemverCompare "${VERSION}" $R0
   Pop $R0
+
+  ; A newer version installs over the old one and keeps routes and settings,
+  ; exactly like the in-app update, so there is nothing to ask here.
+  ${If} $R0 = 1
+  ${AndIf} $WixMode <> 1
+    !insertmacro PewPewLog "upgrading over the existing installation"
+    Abort
+  ${EndIf}
+
   ; Reinstalling the same version
   ${If} $R0 = 0
     StrCpy $R1 "$(alreadyInstalledLong)"
@@ -495,8 +511,48 @@ Function PageLeaveReinstall
 FunctionEnd
 
 ; 5. Choose install directory page
-!define MUI_PAGE_CUSTOMFUNCTION_PRE SkipIfPassive
+!define MUI_PAGE_CUSTOMFUNCTION_PRE PewPewDirectoryPre
 !insertmacro MUI_PAGE_DIRECTORY
+
+; Setup stops the service, checks and replaces files only in $INSTDIR. Another
+; folder would leave the old program and its service behind, so an existing
+; installation keeps its folder, whatever /D says, even when the folder is gone
+; and setup has to create it again. Moving it means uninstalling first. Sets
+; $PewPewExisting to 1 when there is one. A folder that cannot be created, such
+; as one on a removed drive, ends up in $PewPewLostDir instead.
+Function PewPewKeepInstallDir
+  Push $4
+  StrCpy $PewPewExisting 0
+  StrCpy $PewPewLostDir ""
+  ReadRegStr $4 SHCTX "${UNINSTKEY}" "UninstallString"
+  ${If} $4 != ""
+    ReadRegStr $4 SHCTX "${MANUPRODUCTKEY}" ""
+    ${If} $4 != ""
+      StrCpy $PewPewExisting 1
+      ${IfNot} ${FileExists} "$4\*.*"
+        ClearErrors
+        CreateDirectory "$4"
+        ${If} ${Errors}
+          StrCpy $PewPewExisting 0
+          StrCpy $PewPewLostDir $4
+        ${Else}
+          RMDir "$4"
+        ${EndIf}
+        ClearErrors
+      ${EndIf}
+      ${IfThen} $PewPewExisting = 1 ${|} StrCpy $INSTDIR $4 ${|}
+    ${EndIf}
+  ${EndIf}
+  Pop $4
+FunctionEnd
+
+; Asks for a folder on a new installation, or after the previous version was
+; uninstalled on the page before.
+Function PewPewDirectoryPre
+  ${IfThen} $PassiveMode = 1 ${|} Abort ${|}
+  Call PewPewKeepInstallDir
+  ${IfThen} $PewPewExisting = 1 ${|} Abort ${|}
+FunctionEnd
 
 ; 6. Start menu shortcut page
 Var AppStartMenuFolder
@@ -513,6 +569,9 @@ Var AppStartMenuFolder
 
 ; 8. Finish page
 ;
+!define MUI_FINISHPAGE_TITLE "$(pewpewFinishTitle)"
+!define MUI_FINISHPAGE_TEXT "$(pewpewFinishText)"
+!define MUI_FINISHPAGE_RUN_TEXT "$(pewpewFinishRun)"
 ; Don't auto jump to finish page after installation page,
 ; because the installation page has useful info that can be used debug any issues with the installer.
 !define MUI_FINISHPAGE_NOAUTOCLOSE
@@ -561,7 +620,7 @@ Function un.ConfirmShow ; Add add a `Delete app data` check box
   IntOp $5 $5 / 96
   IntOp $6 $6 / 96
   IntOp $7 $7 / 96
-  System::Call 'user32::CreateWindowEx(i r3, w "${__NSD_CheckBox_CLASS}", w "$(deleteAppData)", i ${__NSD_CheckBox_STYLE}, i r4, i r5, i r6, i r7, p r1, i0, i0, i0) i .s'
+  System::Call 'user32::CreateWindowEx(i r3, w "${__NSD_CheckBox_CLASS}", w "$(pewpewDeleteData)", i ${__NSD_CheckBox_STYLE}, i r4, i r5, i r6, i r7, p r1, i0, i0, i0) i .s'
   Pop $DeleteAppDataCheckbox
   SendMessage $HWNDPARENT ${WM_GETFONT} 0 0 $1
   SendMessage $DeleteAppDataCheckbox ${WM_SETFONT} $1 1
@@ -571,6 +630,7 @@ Function un.ConfirmLeave
   SendMessage $DeleteAppDataCheckbox ${BM_GETCHECK} 0 0 $DeleteAppDataCheckboxState
 FunctionEnd
 !define MUI_PAGE_CUSTOMFUNCTION_PRE un.SkipIfPassive
+!define MUI_UNCONFIRMPAGE_TEXT_TOP "$(pewpewUninstallText)"
 !insertmacro MUI_UNPAGE_CONFIRM
 
 ; 2. Uninstalling Page
@@ -585,9 +645,38 @@ FunctionEnd
   !include "{{this}}"
 {{/each}}
 
+LangString pewpewWelcomeTitle ${LANG_ENGLISH} "Install PewPew Cloud"
+LangString pewpewWelcomeTitle ${LANG_SIMPCHINESE} "安装 PewPew 云"
+LangString pewpewWelcomeTitle ${LANG_RUSSIAN} "Установка PewPew Cloud"
+LangString pewpewWelcomeText ${LANG_ENGLISH} "Version ${VERSION}$\r$\n$\r$\nIf PewPew Cloud is running, disconnect and choose Exit from its tray icon menu first. Other programs can stay open.$\r$\n$\r$\n$PewPewLocationNote"
+LangString pewpewWelcomeText ${LANG_SIMPCHINESE} "版本 ${VERSION}$\r$\n$\r$\n如果 PewPew 云正在运行，请先断开连接，再从托盘图标菜单里选“退出”。其他软件不用关。$\r$\n$\r$\n$PewPewLocationNote"
+LangString pewpewWelcomeText ${LANG_RUSSIAN} "Версия ${VERSION}$\r$\n$\r$\nЕсли PewPew Cloud запущен, отключитесь и выберите «Выход» в меню значка в области уведомлений. Другие программы закрывать не нужно.$\r$\n$\r$\n$PewPewLocationNote"
+LangString pewpewKeepsLocation ${LANG_ENGLISH} "PewPew Cloud is already on this computer. It stays in the same folder and keeps your routes and settings. To move it, uninstall it first."
+LangString pewpewKeepsLocation ${LANG_SIMPCHINESE} "这台电脑上已经装过，会装在原来的位置，线路和设置都保留。想换位置，请先卸载再安装。"
+LangString pewpewKeepsLocation ${LANG_RUSSIAN} "PewPew Cloud уже установлен. Он останется в той же папке, маршруты и настройки сохранятся. Чтобы перенести его, сначала удалите программу."
+LangString pewpewFinishTitle ${LANG_ENGLISH} "PewPew Cloud is installed"
+LangString pewpewFinishTitle ${LANG_SIMPCHINESE} "装好了"
+LangString pewpewFinishTitle ${LANG_RUSSIAN} "PewPew Cloud установлен"
+LangString pewpewFinishText ${LANG_ENGLISH} "First time here? Copy the subscription link from support, open the client and click Paste and import.$\r$\n$\r$\nUpgrading? Just open it and connect."
+LangString pewpewFinishText ${LANG_SIMPCHINESE} "第一次用：先复制客服发给你的订阅链接，打开客户端，点“粘贴并导入”。$\r$\n$\r$\n升级：打开后直接连接就行。"
+LangString pewpewFinishText ${LANG_RUSSIAN} "Впервые? Скопируйте ссылку подписки от поддержки, откройте клиент и импортируйте её.$\r$\n$\r$\nОбновились? Просто откройте клиент и подключитесь."
+LangString pewpewFinishRun ${LANG_ENGLISH} "Open PewPew Cloud"
+LangString pewpewFinishRun ${LANG_SIMPCHINESE} "打开 PewPew 云"
+LangString pewpewFinishRun ${LANG_RUSSIAN} "Открыть PewPew Cloud"
+LangString pewpewUninstallText ${LANG_ENGLISH} "This removes the client, its background service and its shortcuts. Your routes and settings stay on this computer unless you tick the box below."
+LangString pewpewUninstallText ${LANG_SIMPCHINESE} "会删除客户端、后台服务和快捷方式。线路和设置默认留在电脑上，重装后可以接着用；不想留就勾选下面的选项。"
+LangString pewpewUninstallText ${LANG_RUSSIAN} "Будут удалены клиент, фоновая служба и ярлыки. Маршруты и настройки останутся на компьютере, если не отметить пункт ниже."
+LangString pewpewDeleteData ${LANG_ENGLISH} "Also delete my routes and settings"
+LangString pewpewDeleteData ${LANG_SIMPCHINESE} "同时删除线路和设置"
+LangString pewpewDeleteData ${LANG_RUSSIAN} "Также удалить маршруты и настройки"
+
 LangString pewpewFilesBusy ${LANG_ENGLISH} "PewPew Cloud could not release an installation file. Exit the old client and retry. If this continues, cancel setup, restart Windows, and install before opening the client. No installation files have been replaced.$\r$\n$\r$\n$PewPewBlockedFile"
 LangString pewpewFilesBusy ${LANG_SIMPCHINESE} "安装文件仍被占用或无法写入。请退出旧版 PewPew 云后重试；若仍失败，请取消安装，重启电脑后先安装、再打开客户端。尚未替换安装文件。$\r$\n$\r$\n$PewPewBlockedFile"
 LangString pewpewFilesBusy ${LANG_RUSSIAN} "Не удалось освободить файл установки PewPew Cloud. Закройте старый клиент и повторите попытку. Если ошибка повторится, отмените установку, перезагрузите Windows и установите клиент до его запуска. Файлы установки ещё не заменены.$\r$\n$\r$\n$PewPewBlockedFile"
+
+LangString pewpewServiceLeft ${LANG_ENGLISH} "The background service of the previous installation could not be removed. Click Retry. If it still fails, cancel setup, restart Windows and run setup again. No files have been replaced.$\r$\n$\r$\n$PewPewBlockedFile"
+LangString pewpewServiceLeft ${LANG_SIMPCHINESE} "旧版的后台服务没能删除。请点击“重试”；若仍失败，请取消安装，重启电脑后重新运行安装程序。尚未替换任何文件。$\r$\n$\r$\n$PewPewBlockedFile"
+LangString pewpewServiceLeft ${LANG_RUSSIAN} "Не удалось удалить фоновую службу предыдущей установки. Нажмите «Повторить». Если ошибка повторится, отмените установку, перезагрузите Windows и снова запустите установщик. Файлы ещё не заменены.$\r$\n$\r$\n$PewPewBlockedFile"
 
 LangString pewpewClientRunning ${LANG_ENGLISH} "PewPew Cloud is still running. Disconnect in the client, choose Exit from its tray icon menu, then click Retry.$\r$\n$\r$\nSetup does not force the client to close, so that the connection can shut down cleanly. If the client is not responding, cancel setup, restart Windows, and run setup before opening the client."
 LangString pewpewClientRunning ${LANG_SIMPCHINESE} "PewPew 云客户端仍在运行。请先在客户端中断开连接，再从任务栏托盘图标菜单中选择“退出”，然后点击“重试”。$\r$\n$\r$\n安装程序不会强制结束客户端，以便连接正常关闭。若客户端没有响应，请取消安装，重启电脑后先运行安装程序、再打开客户端。"
@@ -696,6 +785,11 @@ Function .onInit
     Call RestorePreviousInstallLocation
   ${EndIf}
 
+  Call PewPewKeepInstallDir
+  ${If} $PewPewExisting = 1
+    !insertmacro PewPewLog "existing installation, keeping its folder: $INSTDIR"
+    StrCpy $PewPewLocationNote "$(pewpewKeepsLocation)"
+  ${EndIf}
 
   !if "${INSTALLMODE}" == "both"
     !insertmacro MULTIUSER_INIT
@@ -1022,6 +1116,50 @@ FunctionEnd
 !insertmacro PewPewPrepareFiles ""
 !insertmacro PewPewPrepareFiles "un."
 
+; Records a service that is still registered from $INSTDIR. A service that is only
+; marked for deletion keeps its key until every handle to it is closed.
+!macro PewPewCheckServiceGone NAME
+  ReadRegStr $R9 HKLM "SYSTEM\CurrentControlSet\Services\${NAME}" "ImagePath"
+  !insertmacro PewPewPlainPath $R9
+  ${If} $R9 == "$INSTDIR\resources\clash-verge-service.exe"
+    StrCpy $PewPewBlockedFile "${NAME}: $R9"
+  ${EndIf}
+!macroend
+
+; The previous folder $PewPewLostDir is out of reach, so this installation goes
+; elsewhere. A service still registered from there would keep the new client from
+; using its own, so setup goes on only once those registrations are gone.
+; Services registered from any other folder are left alone.
+Function PewPewRemoveLostServices
+  !insertmacro PewPewLog "previous folder is not available: $PewPewLostDir"
+  Push $INSTDIR
+  Push $R7
+  StrCpy $INSTDIR $PewPewLostDir
+  retry_lost_services:
+    !insertmacro PewPewServiceAction "remove"
+    !insertmacro PewPewRemoveLegacyService
+    ${For} $R7 1 10
+      StrCpy $PewPewBlockedFile ""
+      !insertmacro PewPewCheckServiceGone "${PEWPEW_SERVICE}"
+      !insertmacro PewPewCheckServiceGone "${PEWPEW_LEGACY_SERVICE}"
+      ${If} $PewPewBlockedFile == ""
+        ${ExitFor}
+      ${EndIf}
+      Sleep 500
+    ${Next}
+    ${If} $PewPewBlockedFile != ""
+      !insertmacro PewPewLog "a service of the previous folder is still registered: $PewPewBlockedFile"
+      DetailPrint "$(pewpewServiceLeft)"
+      MessageBox MB_ICONEXCLAMATION|MB_RETRYCANCEL "$(pewpewServiceLeft)" /SD IDCANCEL IDRETRY retry_lost_services
+      !insertmacro PewPewLog "cancelled because a service of the previous folder is still registered"
+      SetErrorLevel 2
+      Abort
+    ${EndIf}
+  Pop $R7
+  Pop $INSTDIR
+  !insertmacro PewPewLog "no service is registered from the previous folder"
+FunctionEnd
+
 Section EarlyChecks
   ; Abort silent installer if downgrades is disabled
   !if "${ALLOWDOWNGRADES}" == "false"
@@ -1241,16 +1379,17 @@ Section Install
     SetErrorLevel 2
     Abort "$(pewpewClientRunningAbort)"
   ${EndIf}
+  ${If} $PewPewLostDir != ""
+    Call PewPewRemoveLostServices
+  ${EndIf}
   Call PewPewPrepareFiles
 
   ; Ensure startup folders exist
   CreateDirectory "C:\ProgramData\Microsoft\Windows\Start Menu\Programs\Startup"
-  DetailPrint "Ensured system startup folder exists"
 
   SetShellVarContext current
   StrCpy $0 "$SMPROGRAMS\Startup"
   CreateDirectory "$0"
-  DetailPrint "Ensured user startup folder exists: $0"
 
   !insertmacro SetContext
 
@@ -1366,6 +1505,9 @@ Section Install
   !ifmacrodef NSIS_HOOK_POSTINSTALL
     !insertmacro NSIS_HOOK_POSTINSTALL
   !endif
+
+  ; Windows keeps the old icon for a path it has seen before.
+  ${RefreshShellIcons}
 
   !insertmacro PewPewLog "install section finished"
 

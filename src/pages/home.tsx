@@ -10,7 +10,6 @@ import {
   alpha,
   keyframes,
   useTheme,
-  type Theme,
 } from '@mui/material'
 import { getVersion } from '@tauri-apps/api/app'
 import dayjs from 'dayjs'
@@ -25,7 +24,7 @@ import {
 import { useTranslation } from 'react-i18next'
 import { getBaseConfig } from 'tauri-plugin-mihomo-api'
 
-import pewpewLogo from '@/assets/pewpew-logo.jpg'
+import pewpewLogo from '@/assets/pewpew-logo.svg'
 import { AccountSummary } from '@/components/home/account-summary'
 import { ClashModeCard } from '@/components/home/clash-mode-card'
 import { CurrentProxyCard } from '@/components/home/current-proxy-card'
@@ -36,17 +35,18 @@ import {
   type ConflictPrompt,
   PreferencesDialog,
   SupportDialog,
-  type SupportMode,
 } from '@/components/home/pewpew-dialogs'
 import {
   WECHAT_GREEN,
   copyToClipboard,
-  glassOutlinedButtonSx,
   hairlineColor,
+  lineColor,
   isLightTheme,
   pillButtonSx,
   reducedMotion,
   surfaceSx,
+  ORANGE,
+  logoSx,
 } from '@/components/home/pewpew-ui'
 import { UpdateDialog } from '@/components/home/pewpew-update'
 import { ProxyTunCard } from '@/components/home/proxy-tun-card'
@@ -71,7 +71,6 @@ import { useRouteGuard, useRoutesBusy } from '@/hooks/use-route-guard'
 import { useVerge } from '@/hooks/use-verge'
 import { useAppData, useAppRefreshers } from '@/providers/app-data-context'
 import {
-  calcuProxies,
   detectProxyConflicts,
   enhanceProfiles,
   patchClashMode,
@@ -174,13 +173,11 @@ const HomePage = () => {
   const [preparingConnection, setPreparingConnection] = useState(false)
   const controlsBusy = connectionBusy || routesBusy || preparingConnection
   const [lineSyncing, setLineSyncing] = useState(false)
-  // Routes updating at startup while a resumed connection stays usable.
+  // Routes updating while the connection stays usable.
   const [backgroundUpdating, setBackgroundUpdating] = useState(false)
   const [aboutOpen, setAboutOpen] = useState(false)
   const [preferencesOpen, setPreferencesOpen] = useState(false)
-  const [supportMode, setSupportMode] = useState<SupportMode | null>(null)
-  // Kept after closing so the dialog does not change while it fades out.
-  const [lastSupportMode, setLastSupportMode] = useState<SupportMode>('wechat')
+  const [supportOpen, setSupportOpen] = useState(false)
   const [updateOpen, setUpdateOpen] = useState(false)
   const [speedTestOpen, setSpeedTestOpen] = useState(false)
   const [conflictPrompt, setConflictPrompt] = useState<ConflictPrompt | null>(
@@ -333,11 +330,6 @@ const HomePage = () => {
 
   const handleDelayUpdated = useCallback(() => {
     refreshDelaySummary()
-  }, [])
-
-  const openSupport = useCallback((mode: SupportMode) => {
-    setLastSupportMode(mode)
-    setSupportMode(mode)
   }, [])
 
   // Shows the conflict prompt and waits for the user's choice.
@@ -565,7 +557,7 @@ const HomePage = () => {
       current.type !== 'remote'
     )
       return
-    if (lineSyncing || connectionBusy) return
+    if (lineSyncing || backgroundUpdating || connectionBusy) return
     startupUpdateRanRef.current = true
 
     // Quitting while connected resumes the connection at the next start. Those
@@ -579,21 +571,7 @@ const HomePage = () => {
 
     void (async () => {
       try {
-        try {
-          const [beforeUpdate, config] = await Promise.all([
-            calcuProxies(),
-            getBaseConfig(),
-          ])
-          rememberRouteBeforeUpdate({
-            profile: current.uid,
-            mode: config.mode,
-            proxies: beforeUpdate,
-            routes: resolvePewPewProxyGroup(beforeUpdate, config.mode),
-          })
-        } catch (error) {
-          // A temporarily unavailable core must not prevent fresh routes.
-          console.warn('[PewPew] 记录更新前线路失败:', error)
-        }
+        await rememberRouteBeforeUpdate(current.uid)
         // Also reloads the core, which keeps the selected route.
         await updateProfile(current.uid, current.option)
         if (!resumed && !(await enhanceProfiles()))
@@ -614,6 +592,7 @@ const HomePage = () => {
     current?.uid,
     current?.type,
     lineSyncing,
+    backgroundUpdating,
     connectionBusy,
     mutateProfiles,
     refreshAll,
@@ -649,10 +628,10 @@ const HomePage = () => {
   const blockedFooter = accountEvaluation.blocked ? (
     <Stack spacing={0.75} sx={{ alignItems: 'center', maxWidth: 380 }}>
       <Button
-        variant="outlined"
-        onClick={() => openSupport('wechat')}
+        variant="contained"
+        onClick={() => setSupportOpen(true)}
         startIcon={<WeChatBadge size={20} />}
-        sx={[glassOutlinedButtonSx, { px: 2 }]}
+        sx={{ ...pillButtonSx, px: 2 }}
       >
         {t('home.pewpew.account.contactSupport')}
       </Button>
@@ -694,7 +673,7 @@ const HomePage = () => {
         <PewPewHeader
           onAbout={() => setAboutOpen(true)}
           onPreferences={() => setPreferencesOpen(true)}
-          onOpenWechat={() => openSupport('wechat')}
+          onOpenWechat={() => setSupportOpen(true)}
           updateAvailable={!!availableUpdate}
           connected={connectionEnabled}
         />
@@ -777,7 +756,7 @@ const HomePage = () => {
                   evaluation={accountEvaluation}
                   profile={current}
                   loading={routesLoading}
-                  onRenew={() => openSupport('wechat')}
+                  onRenew={() => setSupportOpen(true)}
                 />
               </Stack>
             </Box>
@@ -790,7 +769,9 @@ const HomePage = () => {
             current={current}
             busy={lineSyncing || backgroundUpdating || controlsBusy}
             onProfileUpdated={mutateProfiles}
-            onSyncingChange={setLineSyncing}
+            onSyncingChange={(syncing, connected) =>
+              (connected ? setBackgroundUpdating : setLineSyncing)(syncing)
+            }
           />
         )}
       </Stack>
@@ -798,15 +779,12 @@ const HomePage = () => {
       <AboutDialog
         open={aboutOpen}
         onClose={() => setAboutOpen(false)}
-        onOpenWechat={() => openSupport('wechat')}
-        onFeedback={() => openSupport('feedback')}
+        onOpenWechat={() => setSupportOpen(true)}
         onOpenUpdate={() => setUpdateOpen(true)}
       />
       <SupportDialog
-        open={supportMode !== null}
-        mode={supportMode ?? lastSupportMode}
-        onClose={() => setSupportMode(null)}
-        onReport={() => openSupport('feedback')}
+        open={supportOpen}
+        onClose={() => setSupportOpen(false)}
         copyDiagnostics={copyDiagnostics}
       />
       <ConflictDialog
@@ -858,7 +836,7 @@ const PewPewHeader = ({
 }) => {
   const { t } = useTranslation()
 
-  const headerButtonSx = (theme: Theme) => ({
+  const headerButtonSx = {
     ...pillButtonSx,
     minWidth: { xs: 40, sm: 64 },
     height: 40,
@@ -866,11 +844,9 @@ const PewPewHeader = ({
     color: 'text.primary',
     '& .MuiButton-startIcon': { mr: { xs: 0, sm: 0.75 }, ml: { xs: 0 } },
     '&:hover': {
-      bgcolor: isLightTheme(theme)
-        ? alpha('#ffffff', 0.55)
-        : alpha('#ffffff', 0.07),
+      bgcolor: alpha(ORANGE, 0.22),
     },
-  })
+  }
 
   return (
     <Box
@@ -895,16 +871,7 @@ const PewPewHeader = ({
           src={pewpewLogo}
           alt=""
           data-tauri-drag-region="false"
-          sx={(theme) => ({
-            width: { xs: 42, sm: 46 },
-            height: { xs: 42, sm: 46 },
-            objectFit: 'cover',
-            borderRadius: '14px',
-            flexShrink: 0,
-            boxShadow: isLightTheme(theme)
-              ? '0 8px 20px rgba(36, 87, 214, 0.25) !important'
-              : '0 8px 20px rgba(0, 0, 0, 0.4) !important',
-          })}
+          sx={logoSx(56)}
         />
         <Box sx={{ minWidth: 0 }} data-tauri-drag-region="true">
           <Typography
@@ -955,19 +922,11 @@ const PewPewHeader = ({
                 color: 'text.primary',
                 bgcolor: {
                   xs: 'transparent',
-                  sm: light ? alpha('#ffffff', 0.55) : alpha('#ffffff', 0.06),
+                  sm: light ? '#ffffff' : '#33241a',
                 },
                 border: {
-                  xs: '1px solid transparent',
-                  sm: `1px solid ${light ? alpha('#ffffff', 0.85) : alpha('#ffffff', 0.12)}`,
-                },
-                WebkitBackdropFilter: 'blur(16px) saturate(160%)',
-                backdropFilter: 'blur(16px) saturate(160%)',
-                boxShadow: {
-                  xs: 'none',
-                  sm: light
-                    ? '0 6px 18px rgba(40, 70, 140, 0.1) !important'
-                    : 'none',
+                  xs: '2px solid transparent',
+                  sm: `2px solid ${lineColor(theme)}`,
                 },
                 transition: 'background-color 160ms ease, transform 120ms ease',
                 '&:hover': {

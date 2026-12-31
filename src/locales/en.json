@@ -142,6 +142,7 @@
         "updating": "Updating routes...",
         "importSuccess": "Routes imported. Click “Connect” to start.",
         "updateSuccess": "Routes updated. Click “Connect” to start.",
+        "updateSuccessConnected": "Routes updated and in use.",
         "importFailed": "Import failed. Check the subscription link or contact support.",
         "updateFailed": "Update failed. Check the subscription link or contact support.",
         "temporarilyStopped": "Temporarily disconnected. Updating routes.",
@@ -150,9 +151,6 @@
       },
       "onboarding": {
         "title": "Import routes to get started",
-        "stepPaste": "Paste your subscription link",
-        "stepImport": "Import routes",
-        "stepConnect": "Select a route and connect",
         "description": "Paste the PewPew Cloud link from support. Your routes are added automatically."
       },
       "diagnostics": {
@@ -206,19 +204,14 @@
         "keep": "Keep this one"
       },
       "support": {
+        "title": "Contact Support",
         "wechatTitle": "Add Support on WeChat",
-        "feedbackTitle": "Report a Problem",
-        "report": "Something not working?",
         "scanHint": "Scan with WeChat to add our support account",
         "wechatId": "WeChat ID {{id}}",
         "copyId": "Copy ID",
         "copied": "Copied",
-        "copying": "Copying diagnostics…",
-        "diagnosticsCopied": "Diagnostics copied to the clipboard",
-        "diagnosticsFailed": "Diagnostics weren't copied",
-        "copyAgain": "Copy again",
-        "stepScan": "Scan the code with WeChat to add support",
-        "stepDescribe": "Describe the problem, then paste the diagnostics (Ctrl+V)"
+        "problem": "Something not working?",
+        "problemHint": "Copy the diagnostics, then paste them into the WeChat chat (Ctrl+V)."
       },
       "conflict": {
         "title": "Possible Conflict Found",
@@ -314,9 +307,9 @@
           "domesticDown": "Sites in China do not open through PewPew. Copy the report and send it to support.",
           "otherApps": "Everything works, but {{apps}} is also running and the two may compete for the network.",
           "foreignSlow": "Working, but international sites are slow ({{ms}} ms). Try another route.",
-          "okGlobal": "Everything works. Global mode also routes sites in China; Smart mode is faster for everyday use.",
-          "ok": "Everything works: sites in China {{domestic}} ms, international sites {{foreign}} ms.",
-          "okPartial": "Everything works."
+          "okGlobal": "You're online. Global mode also routes sites in China; Smart mode is faster for everyday use.",
+          "ok": "You're online: sites in China {{domestic}} ms, international sites {{foreign}} ms.",
+          "okPartial": "You're online."
         }
       },
       "failover": {

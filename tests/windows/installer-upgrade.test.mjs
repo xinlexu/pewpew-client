@@ -1,7 +1,14 @@
 import assert from 'node:assert/strict'
 import { spawn, execFileSync } from 'node:child_process'
 import { once } from 'node:events'
-import { chmod, copyFile, mkdir, readFile, writeFile } from 'node:fs/promises'
+import {
+  access,
+  chmod,
+  copyFile,
+  mkdir,
+  readFile,
+  writeFile,
+} from 'node:fs/promises'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
@@ -91,13 +98,13 @@ ${macro('PewPewFlushFile FILE')}
 ${macro('PewPewCheckFlush RETRY')}
 `
 
-async function build(body) {
+async function build(body, declarations = '') {
   const id = ++sequence
   const script = path.join(work, `check-${id}.nsi`)
   const output = path.join(work, `check-${id}.exe`)
   await writeFile(
     script,
-    `${prelude}OutFile "${escape(output)}"
+    `${prelude}${declarations}OutFile "${escape(output)}"
 Section
   StrCpy $PewPewLogFile "${escape(logFile)}"
 ${body}
@@ -244,6 +251,16 @@ try {
     ['PewPewInitLog', 'SetContext', 'PewPewLog'],
     'un.onInit log',
   )
+  inOrder(
+    fn('.onInit'),
+    ['Call RestorePreviousInstallLocation', 'Call PewPewKeepInstallDir'],
+    'The folder of an existing installation wins over the default and /D',
+  )
+  assert.match(
+    template,
+    /PRE PewPewDirectoryPre\n!insertmacro MUI_PAGE_DIRECTORY/,
+    'The folder page is skipped for an existing installation',
+  )
   const cores = macro('PewPewOwnCores TERMINATE')
   inOrder(
     cores,
@@ -315,6 +332,177 @@ try {
   )
   console.log(
     'PASS: the service registration from 0.1.5 is replaced only when it runs this installation',
+  )
+
+  // An upgrade stays in the folder of the existing installation. Uses throwaway
+  // keys under HKCU; the real installation's keys are never read or written.
+  // Exit codes: 0 kept the old folder, 50 kept the chosen one, 52 kept the
+  // chosen one and reported the old one as lost, 51 anything else.
+  const key = `Software\\PewPewInstallerTest-${process.pid}`
+  const keepsFolder = async ({ installed, folder }) => {
+    const output = await build(
+      `  StrCpy $INSTDIR "${escape(other)}"
+  StrCpy $4 "preserved-register"
+  SetShellVarContext current
+  ${installed ? 'WriteRegStr HKCU "${UNINSTKEY}" "UninstallString" "x"' : ''}
+  WriteRegStr HKCU "\${MANUPRODUCTKEY}" "" "${escape(folder)}"
+  Call PewPewKeepInstallDir
+  DeleteRegKey HKCU "${escape(key)}"
+  SetErrorLevel 51
+  \${If} $4 == "preserved-register"
+    \${If} $INSTDIR == "${escape(folder)}"
+    \${AndIf} $PewPewExisting = 1
+    \${AndIf} $PewPewLostDir == ""
+      SetErrorLevel 0
+    \${ElseIf} $INSTDIR == "${escape(other)}"
+    \${AndIf} $PewPewExisting = 0
+      \${If} $PewPewLostDir == ""
+        SetErrorLevel 50
+      \${ElseIf} $PewPewLostDir == "${escape(folder)}"
+        SetErrorLevel 52
+      \${EndIf}
+    \${EndIf}
+  \${EndIf}`,
+      `!define UNINSTKEY "${key}\\Uninstall"
+!define MANUPRODUCTKEY "${key}\\Product"
+Var PewPewExisting
+Var PewPewLostDir
+${fn('PewPewKeepInstallDir')}FunctionEnd
+`,
+    )
+    return run(output)
+  }
+  assert.equal(await keepsFolder({ installed: true, folder: own }), 0)
+  assert.equal(await keepsFolder({ installed: false, folder: own }), 50)
+  // A folder that was deleted by hand is repaired in place, and only looked at.
+  const gone = path.join(work, 'gone')
+  assert.equal(await keepsFolder({ installed: true, folder: gone }), 0)
+  await assert.rejects(access(gone))
+  // A file in the way stands in for a drive that is no longer there.
+  const blocked = path.join(work, 'a file')
+  await writeFile(blocked, '')
+  assert.equal(
+    await keepsFolder({ installed: true, folder: path.join(blocked, 'app') }),
+    52,
+  )
+  console.log(
+    'PASS: an upgrade keeps the existing folder; a new, removed or unreachable one may be chosen',
+  )
+
+  // Installing elsewhere because the previous folder is out of reach. The service
+  // calls and the services key are replaced by stand-ins under HKCU, so no real
+  // service is queried, stopped or removed.
+  // Exit codes: 0 went on, 2 setup stopped, 51 wrong folder or register,
+  // 53 a service of another program was touched.
+  inOrder(
+    install,
+    [
+      '${If} $PewPewLostDir != ""',
+      'Call PewPewRemoveLostServices',
+      'Call PewPewPrepareFiles',
+      'File "${MAINBINARYSRCPATH}"',
+      'WriteRegStr SHCTX "${MANUPRODUCTKEY}"',
+    ],
+    'Services of a lost folder are gone before anything is copied or registered',
+  )
+  const lost = path.join(blocked, 'app')
+  const services = `${key}\\Services`
+  const removesServices = async ({
+    current = '',
+    legacy = '',
+    stop = 0,
+    remove = 0,
+    pendingDelete = false,
+  }) => {
+    const standIns = (text) =>
+      text
+        .replaceAll(
+          'HKLM "SYSTEM\\CurrentControlSet\\Services\\',
+          `HKCU "${services}\\`,
+        )
+        .replace(/SimpleSC::GetServiceStatus .*/g, 'Push 1\n      Push 0')
+        .replace(/SimpleSC::StartService .*/g, 'Push 0')
+        .replace(/SimpleSC::StopService .*/g, `Push ${stop}`)
+        .replace(/SimpleSC::RemoveService ("[^"]+")/g, (_, name) =>
+          remove === 0 && !pendingDelete
+            ? `DeleteRegKey HKCU "${services}\\${name.slice(1, -1)}"\n      Push 0`
+            : `Push ${remove}`,
+        )
+        .replaceAll('Sleep 500', 'Sleep 1')
+    const register = (name, folder) =>
+      folder
+        ? `WriteRegStr HKCU "${services}\\${name}" "ImagePath" '"${escape(path.join(folder, 'resources', 'clash-verge-service.exe'))}"'`
+        : ''
+    const foreign = [
+      ['pewpew_service', current],
+      ['clash_verge_service', legacy],
+    ].filter(([, folder]) => folder && folder !== lost)
+    const output = await build(
+      `  DeleteRegKey HKCU "${key}"
+  StrCpy $INSTDIR "${escape(other)}"
+  StrCpy $PewPewLostDir "${escape(lost)}"
+  StrCpy $R7 "preserved-register"
+  ${register('pewpew_service', current)}
+  ${register('clash_verge_service', legacy)}
+  Call PewPewRemoveLostServices
+  SetErrorLevel 0
+  \${If} $INSTDIR != "${escape(other)}"
+  \${OrIf} $R7 != "preserved-register"
+    SetErrorLevel 51
+  \${EndIf}
+  ${foreign
+    .map(
+      ([name]) => `ReadRegStr $1 HKCU "${services}\\${name}" "ImagePath"
+  \${If} $1 == ""
+    SetErrorLevel 53
+  \${EndIf}`,
+    )
+    .join('\n  ')}`,
+      `!define PEWPEW_SERVICE "pewpew_service"
+!define PEWPEW_LEGACY_SERVICE "clash_verge_service"
+Var PewPewLostDir
+Var PewPewRestartService
+LangString pewpewServiceLeft \${LANG_ENGLISH} "service left: $PewPewBlockedFile"
+${standIns(macro('PewPewServiceAction ACTION'))}
+${standIns(macro('PewPewRemoveLegacyService'))}
+${standIns(macro('PewPewCheckServiceGone NAME'))}
+${standIns(fn('PewPewRemoveLostServices'))}FunctionEnd
+Function .onInstFailed
+  DeleteRegKey HKCU "${key}"
+FunctionEnd
+Function .onInstSuccess
+  DeleteRegKey HKCU "${key}"
+FunctionEnd
+`,
+    )
+    return run(output)
+  }
+  const both = { current: lost, legacy: lost }
+  assert.equal(await removesServices(both), 0, 'removed')
+  assert.equal(await removesServices({}), 0, 'not registered')
+  assert.equal(
+    await removesServices({ ...both, stop: 1062 }),
+    0,
+    'was not running',
+  )
+  assert.equal(
+    await removesServices({ legacy: lost, stop: 1053 }),
+    2,
+    'legacy service does not stop',
+  )
+  assert.equal(await removesServices({ ...both, remove: 5 }), 2, 'not removed')
+  assert.equal(
+    await removesServices({ current: lost, pendingDelete: true }),
+    2,
+    'only marked for deletion',
+  )
+  assert.equal(
+    await removesServices({ current: other, legacy: own, remove: 5 }),
+    0,
+    'services of other folders are left alone',
+  )
+  console.log(
+    'PASS: installing elsewhere goes on only once the services of the lost folder are gone',
   )
 
   const plainOut = path.join(work, 'plain.txt')
